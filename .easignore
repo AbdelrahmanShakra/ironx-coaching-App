@@ -1,0 +1,25 @@
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+node_modules
+.git
+.expo
+coverage
+*.before-*
+*.ironx-backup
+
+.env.local
+
+metro-check/
+*.bak
+*.backup
+
+# Local review artifacts
+IRONX_REVIEW_REPORT.md
+anatomy-*-report.txt
+anatomy-final-inspection.txt
+.easignore.*
+eas.json.*
+anatomy-report.txt

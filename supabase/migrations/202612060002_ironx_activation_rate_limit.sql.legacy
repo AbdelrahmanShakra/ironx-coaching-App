@@ -1,0 +1,109 @@
+-- Rate-limit activation-code guesses per authenticated account.
+-- Failed attempts return JSON instead of raising exceptions so the counter commits.
+begin;
+
+create table if not exists public.ironx_activation_attempt_limits (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  failed_attempts integer not null default 0 check (failed_attempts between 0 and 5),
+  window_started_at timestamptz not null default now(),
+  locked_until timestamptz,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.ironx_activation_attempt_limits enable row level security;
+revoke all on public.ironx_activation_attempt_limits from public, anon, authenticated;
+
+create or replace function public.redeem_ironx_code(input_code text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_code public.activation_codes%rowtype;
+  v_limit public.ironx_activation_attempt_limits%rowtype;
+  v_now timestamptz := pg_catalog.clock_timestamp();
+  v_normalized_code text;
+  v_next_attempts integer;
+  v_code_found boolean := false;
+begin
+  if v_uid is null then
+    raise exception 'Authentication required';
+  end if;
+
+  insert into public.ironx_activation_attempt_limits(user_id)
+  values (v_uid)
+  on conflict (user_id) do nothing;
+
+  select * into v_limit
+  from public.ironx_activation_attempt_limits
+  where user_id = v_uid
+  for update;
+
+  if v_limit.locked_until is not null and v_limit.locked_until > v_now then
+    return pg_catalog.jsonb_build_object(
+      'success', false,
+      'message', 'Too many attempts. Try again later.',
+      'retry_after_seconds', ceil(extract(epoch from (v_limit.locked_until - v_now)))::integer
+    );
+  end if;
+
+  if v_limit.window_started_at <= v_now - interval '15 minutes'
+     or (v_limit.locked_until is not null and v_limit.locked_until <= v_now) then
+    update public.ironx_activation_attempt_limits
+    set failed_attempts = 0,
+        window_started_at = v_now,
+        locked_until = null,
+        updated_at = v_now
+    where user_id = v_uid;
+    v_limit.failed_attempts := 0;
+  end if;
+
+  v_normalized_code := pg_catalog.upper(pg_catalog.btrim(coalesce(input_code, '')));
+  if pg_catalog.length(v_normalized_code) between 4 and 64 then
+    select * into v_code
+    from public.activation_codes
+    where code_hash = pg_catalog.encode(extensions.digest(v_normalized_code, 'sha256'), 'hex')
+      and redeemed_by is null
+      and (expires_at is null or expires_at > v_now)
+    for update;
+    v_code_found := found;
+  end if;
+
+  if not v_code_found then
+    v_next_attempts := v_limit.failed_attempts + 1;
+    update public.ironx_activation_attempt_limits
+    set failed_attempts = v_next_attempts,
+        locked_until = case when v_next_attempts >= 5 then v_now + interval '15 minutes' else null end,
+        updated_at = v_now
+    where user_id = v_uid;
+    return pg_catalog.jsonb_build_object(
+      'success', false,
+      'message', case when v_next_attempts >= 5
+        then 'Too many attempts. Try again in 15 minutes.'
+        else 'Code is invalid, expired, or already used.' end,
+      'remaining_attempts', case when v_next_attempts < 5 then 5 - v_next_attempts else 0 end
+    );
+  end if;
+
+  update public.activation_codes
+  set redeemed_by = v_uid, redeemed_at = v_now
+  where id = v_code.id;
+
+  insert into public.memberships(member_id, plan_code, status, starts_at)
+  values (v_uid, v_code.plan_code, 'active', v_now);
+
+  update public.ironx_activation_attempt_limits
+  set failed_attempts = 0, window_started_at = v_now,
+      locked_until = null, updated_at = v_now
+  where user_id = v_uid;
+
+  return pg_catalog.jsonb_build_object('success', true, 'plan_code', v_code.plan_code);
+end;
+$$;
+
+revoke all on function public.redeem_ironx_code(text) from public, anon;
+grant execute on function public.redeem_ironx_code(text) to authenticated;
+
+commit;

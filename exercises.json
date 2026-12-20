@@ -1,0 +1,1070 @@
+[
+  {
+    "id": "dumbbell-bench-press",
+    "slug": "dumbbell-bench-press",
+    "name": "Dumbbell Bench Press",
+    "primaryMuscle": "chest",
+    "secondaryMuscles": [
+      "triceps",
+      "shoulders"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/dumbbell-bench-press.mp4"
+    }
+  },
+  {
+    "id": "incline-bench-press",
+    "slug": "incline-bench-press",
+    "name": "Incline Bench Press",
+    "primaryMuscle": "chest",
+    "secondaryMuscles": [
+      "shoulders",
+      "triceps"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "intermediate",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/incline-bench-press.mp4"
+    }
+  },
+  {
+    "id": "exercise-ball-dumbbell-bench-press",
+    "slug": "exercise-ball-dumbbell-bench-press",
+    "name": "Stability Ball Dumbbell Press",
+    "primaryMuscle": "chest",
+    "secondaryMuscles": [
+      "abs",
+      "triceps"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "intermediate",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/exercise-ball-dumbbell-bench-press.mp4"
+    }
+  },
+  {
+    "id": "chest-dip",
+    "slug": "chest-dip",
+    "name": "Chest Dip",
+    "primaryMuscle": "chest",
+    "secondaryMuscles": [
+      "triceps",
+      "shoulders"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "intermediate",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/chest-dip.mp4"
+    }
+  },
+  {
+    "id": "military-press",
+    "slug": "military-press",
+    "name": "Overhead Press",
+    "primaryMuscle": "shoulders",
+    "secondaryMuscles": [
+      "triceps",
+      "traps"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "intermediate",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/military-press.mp4"
+    }
+  },
+  {
+    "id": "dumbbell-lateral-raise",
+    "slug": "dumbbell-lateral-raise",
+    "name": "Dumbbell Lateral Raise",
+    "primaryMuscle": "shoulders",
+    "secondaryMuscles": [
+      "traps"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/dumbbell-lateral-raise.mp4"
+    }
+  },
+  {
+    "id": "bent-over-low-pulley-rear-delt-fly",
+    "slug": "bent-over-low-pulley-rear-delt-fly",
+    "name": "Cable Rear Delt Fly",
+    "primaryMuscle": "shoulders",
+    "secondaryMuscles": [
+      "upperBack"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "intermediate",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/bent-over-low-pulley-rear-delt-fly.mp4"
+    }
+  },
+  {
+    "id": "close-grip-bench-press",
+    "slug": "close-grip-bench-press",
+    "name": "Close-Grip Bench Press",
+    "primaryMuscle": "triceps",
+    "secondaryMuscles": [
+      "chest"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "intermediate",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/close-grip-bench-press.mp4"
+    }
+  },
+  {
+    "id": "ez-bar-skullcrusher",
+    "slug": "ez-bar-skullcrusher",
+    "name": "EZ Bar Skullcrusher",
+    "primaryMuscle": "triceps",
+    "secondaryMuscles": [],
+    "region": "full",
+    "equipment": [],
+    "level": "intermediate",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/ez-bar-skullcrusher.mp4"
+    }
+  },
+  {
+    "id": "weighted-tricep-dips",
+    "slug": "weighted-tricep-dips",
+    "name": "Weighted Tricep Dip",
+    "primaryMuscle": "triceps",
+    "secondaryMuscles": [
+      "chest"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "advanced",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/weighted-tricep-dips.mp4"
+    }
+  },
+  {
+    "id": "standing-barbell-curl",
+    "slug": "standing-barbell-curl",
+    "name": "Standing Barbell Curl",
+    "primaryMuscle": "biceps",
+    "secondaryMuscles": [
+      "forearm"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/standing-barbell-curl.mp4"
+    }
+  },
+  {
+    "id": "incline-dumbbell-curl",
+    "slug": "incline-dumbbell-curl",
+    "name": "Incline Dumbbell Curl",
+    "primaryMuscle": "biceps",
+    "secondaryMuscles": [],
+    "region": "full",
+    "equipment": [],
+    "level": "intermediate",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/incline-dumbbell-curl.mp4"
+    }
+  },
+  {
+    "id": "dumbbell-hammer-preacher-curl",
+    "slug": "dumbbell-hammer-preacher-curl",
+    "name": "Hammer Preacher Curl",
+    "primaryMuscle": "biceps",
+    "secondaryMuscles": [
+      "forearm"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "intermediate",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/dumbbell-hammer-preacher-curl.mp4"
+    }
+  },
+  {
+    "id": "seated-barbell-wrist-curl",
+    "slug": "seated-barbell-wrist-curl",
+    "name": "Seated Wrist Curl",
+    "primaryMuscle": "forearm",
+    "secondaryMuscles": [],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/seated-barbell-wrist-curl.mp4"
+    }
+  },
+  {
+    "id": "reverse-grip-barbell-curl",
+    "slug": "reverse-grip-barbell-curl",
+    "name": "Reverse-Grip EZ Curl",
+    "primaryMuscle": "forearm",
+    "secondaryMuscles": [
+      "biceps"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "intermediate",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/reverse-grip-barbell-curl.mp4"
+    }
+  },
+  {
+    "id": "plate-pinch-carry",
+    "slug": "plate-pinch-carry",
+    "name": "Plate Pinch Carry",
+    "primaryMuscle": "forearm",
+    "secondaryMuscles": [
+      "traps"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/plate-pinch-carry.mp4"
+    }
+  },
+  {
+    "id": "barbell-shrug",
+    "slug": "barbell-shrug",
+    "name": "Barbell Shrug",
+    "primaryMuscle": "traps",
+    "secondaryMuscles": [],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/barbell-shrug.mp4"
+    }
+  },
+  {
+    "id": "dumbbell-shrug",
+    "slug": "dumbbell-shrug",
+    "name": "Dumbbell Shrug",
+    "primaryMuscle": "traps",
+    "secondaryMuscles": [],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/dumbbell-shrug.mp4"
+    }
+  },
+  {
+    "id": "barbell-upright-row",
+    "slug": "barbell-upright-row",
+    "name": "Barbell Upright Row",
+    "primaryMuscle": "traps",
+    "secondaryMuscles": [
+      "shoulders"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "intermediate",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/barbell-upright-row.mp4"
+    }
+  },
+  {
+    "id": "seated-cable-row",
+    "slug": "seated-cable-row",
+    "name": "Seated Cable Row",
+    "primaryMuscle": "upperBack",
+    "secondaryMuscles": [
+      "lats",
+      "biceps"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/seated-cable-row.mp4"
+    }
+  },
+  {
+    "id": "machine-t-bar-row",
+    "slug": "machine-t-bar-row",
+    "name": "Chest-Supported T-Bar Row",
+    "primaryMuscle": "upperBack",
+    "secondaryMuscles": [
+      "lats",
+      "biceps"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/machine-t-bar-row.mp4"
+    }
+  },
+  {
+    "id": "bent-over-row",
+    "slug": "bent-over-row",
+    "name": "Barbell Bent-Over Row",
+    "primaryMuscle": "upperBack",
+    "secondaryMuscles": [
+      "lats",
+      "lowerBack"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "intermediate",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/bent-over-row.mp4"
+    }
+  },
+  {
+    "id": "lat-pull-down",
+    "slug": "lat-pull-down",
+    "name": "Lat Pulldown",
+    "primaryMuscle": "lats",
+    "secondaryMuscles": [
+      "biceps",
+      "upperBack"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/lat-pull-down.mp4"
+    }
+  },
+  {
+    "id": "wide-grip-pull-up",
+    "slug": "wide-grip-pull-up",
+    "name": "Wide-Grip Pull-Up",
+    "primaryMuscle": "lats",
+    "secondaryMuscles": [
+      "biceps",
+      "upperBack"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "intermediate",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/wide-grip-pull-up.mp4"
+    }
+  },
+  {
+    "id": "straight-arm-lat-pull-down",
+    "slug": "straight-arm-lat-pull-down",
+    "name": "Straight-Arm Pulldown",
+    "primaryMuscle": "lats",
+    "secondaryMuscles": [],
+    "region": "full",
+    "equipment": [],
+    "level": "intermediate",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/straight-arm-lat-pull-down.mp4"
+    }
+  },
+  {
+    "id": "superman",
+    "slug": "superman",
+    "name": "Superman",
+    "primaryMuscle": "lowerBack",
+    "secondaryMuscles": [
+      "glutes"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/superman.mp4"
+    }
+  },
+  {
+    "id": "sit-up",
+    "slug": "sit-up",
+    "name": "Sit-Up",
+    "primaryMuscle": "abs",
+    "secondaryMuscles": [],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/sit-up.mp4"
+    }
+  },
+  {
+    "id": "lying-floor-leg-raise",
+    "slug": "lying-floor-leg-raise",
+    "name": "Lying Leg Raise",
+    "primaryMuscle": "abs",
+    "secondaryMuscles": [
+      "hipFlexors"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/lying-floor-leg-raise.mp4"
+    }
+  },
+  {
+    "id": "weighted-crunch",
+    "slug": "weighted-crunch",
+    "name": "Weighted Plate Crunch",
+    "primaryMuscle": "abs",
+    "secondaryMuscles": [],
+    "region": "full",
+    "equipment": [],
+    "level": "intermediate",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/weighted-crunch.mp4"
+    }
+  },
+  {
+    "id": "tall-kneeling-cable-lift",
+    "slug": "tall-kneeling-cable-lift",
+    "name": "Kneeling Cable Lift",
+    "primaryMuscle": "obliques",
+    "secondaryMuscles": [
+      "abs"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/tall-kneeling-cable-lift.mp4"
+    }
+  },
+  {
+    "id": "tall-kneeling-cable-chop",
+    "slug": "tall-kneeling-cable-chop",
+    "name": "Kneeling Cable Chop",
+    "primaryMuscle": "obliques",
+    "secondaryMuscles": [
+      "abs"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "intermediate",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/tall-kneeling-cable-chop.mp4"
+    }
+  },
+  {
+    "id": "split-stance-cable-lift",
+    "slug": "split-stance-cable-lift",
+    "name": "Split-Stance Cable Lift",
+    "primaryMuscle": "obliques",
+    "secondaryMuscles": [
+      "glutes"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "intermediate",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/split-stance-cable-lift.mp4"
+    }
+  },
+  {
+    "id": "barbell-hip-thrust",
+    "slug": "barbell-hip-thrust",
+    "name": "Barbell Hip Thrust",
+    "primaryMuscle": "glutes",
+    "secondaryMuscles": [
+      "hamstrings"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "intermediate",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/barbell-hip-thrust.mp4"
+    }
+  },
+  {
+    "id": "hyperextension",
+    "slug": "hyperextension",
+    "name": "Back Extension",
+    "primaryMuscle": "glutes",
+    "secondaryMuscles": [
+      "hamstrings",
+      "lowerBack"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/hyperextension.mp4"
+    }
+  },
+  {
+    "id": "good-mornings",
+    "slug": "good-mornings",
+    "name": "Good Morning",
+    "primaryMuscle": "glutes",
+    "secondaryMuscles": [
+      "hamstrings",
+      "lowerBack"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "advanced",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/good-mornings.mp4"
+    }
+  },
+  {
+    "id": "barbell-back-squat",
+    "slug": "barbell-back-squat",
+    "name": "Barbell Back Squat",
+    "primaryMuscle": "quads",
+    "secondaryMuscles": [
+      "glutes",
+      "adductors"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "intermediate",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/barbell-back-squat.mp4"
+    }
+  },
+  {
+    "id": "leg-press",
+    "slug": "leg-press",
+    "name": "Leg Press",
+    "primaryMuscle": "quads",
+    "secondaryMuscles": [
+      "glutes"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/leg-press.mp4"
+    }
+  },
+  {
+    "id": "machine-hack-squat",
+    "slug": "machine-hack-squat",
+    "name": "Hack Squat",
+    "primaryMuscle": "quads",
+    "secondaryMuscles": [
+      "glutes"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "intermediate",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/machine-hack-squat.mp4"
+    }
+  },
+  {
+    "id": "exercise-ball-wall-squat",
+    "slug": "exercise-ball-wall-squat",
+    "name": "Stability Ball Wall Squat",
+    "primaryMuscle": "quads",
+    "secondaryMuscles": [
+      "glutes"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/exercise-ball-wall-squat.mp4"
+    }
+  },
+  {
+    "id": "stiff-leg-deadlift",
+    "slug": "stiff-leg-deadlift",
+    "name": "Stiff-Leg Deadlift",
+    "primaryMuscle": "hamstrings",
+    "secondaryMuscles": [
+      "glutes",
+      "lowerBack"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "intermediate",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/stiff-leg-deadlift.mp4"
+    }
+  },
+  {
+    "id": "seated-leg-curl",
+    "slug": "seated-leg-curl",
+    "name": "Seated Leg Curl",
+    "primaryMuscle": "hamstrings",
+    "secondaryMuscles": [],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/seated-leg-curl.mp4"
+    }
+  },
+  {
+    "id": "exercise-ball-leg-curl",
+    "slug": "exercise-ball-leg-curl",
+    "name": "Stability Ball Leg Curl",
+    "primaryMuscle": "hamstrings",
+    "secondaryMuscles": [
+      "glutes"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/exercise-ball-leg-curl.mp4"
+    }
+  },
+  {
+    "id": "nordic-hamstring-curl",
+    "slug": "nordic-hamstring-curl",
+    "name": "Nordic Hamstring Curl",
+    "primaryMuscle": "hamstrings",
+    "secondaryMuscles": [],
+    "region": "full",
+    "equipment": [],
+    "level": "advanced",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/nordic-hamstring-curl.mp4"
+    }
+  },
+  {
+    "id": "standing-machine-calf-raise",
+    "slug": "standing-machine-calf-raise",
+    "name": "Standing Calf Raise",
+    "primaryMuscle": "calves",
+    "secondaryMuscles": [],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/standing-machine-calf-raise.mp4"
+    }
+  },
+  {
+    "id": "seated-calf-raise",
+    "slug": "seated-calf-raise",
+    "name": "Seated Calf Raise",
+    "primaryMuscle": "calves",
+    "secondaryMuscles": [],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/seated-calf-raise.mp4"
+    }
+  },
+  {
+    "id": "45-degree-leg-press-calf-raise",
+    "slug": "45-degree-leg-press-calf-raise",
+    "name": "Leg Press Calf Raise",
+    "primaryMuscle": "calves",
+    "secondaryMuscles": [],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/45-degree-leg-press-calf-raise.mp4"
+    }
+  },
+  {
+    "id": "hip-adduction-machine",
+    "slug": "hip-adduction-machine",
+    "name": "Hip Adduction Machine",
+    "primaryMuscle": "adductors",
+    "secondaryMuscles": [],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/hip-adduction-machine.mp4"
+    }
+  },
+  {
+    "id": "alternating-lateral-lunge-with-overhead-reach",
+    "slug": "alternating-lateral-lunge-with-overhead-reach",
+    "name": "Lateral Lunge with Reach",
+    "primaryMuscle": "adductors",
+    "secondaryMuscles": [
+      "glutes",
+      "quads"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/alternating-lateral-lunge-with-overhead-reach.mp4"
+    }
+  },
+  {
+    "id": "deep-squat-prying",
+    "slug": "deep-squat-prying",
+    "name": "Deep Squat Pry",
+    "primaryMuscle": "adductors",
+    "secondaryMuscles": [
+      "hipFlexors"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/deep-squat-prying.mp4"
+    }
+  },
+  {
+    "id": "cable-hip-abduction",
+    "slug": "cable-hip-abduction",
+    "name": "Cable Hip Abduction",
+    "primaryMuscle": "abductors",
+    "secondaryMuscles": [
+      "glutes"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/cable-hip-abduction.mp4"
+    }
+  },
+  {
+    "id": "cradle-walk",
+    "slug": "cradle-walk",
+    "name": "Cradle Walk",
+    "primaryMuscle": "hipFlexors",
+    "secondaryMuscles": [
+      "glutes"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/cradle-walk.mp4"
+    }
+  },
+  {
+    "id": "fire-hydrant-circles",
+    "slug": "fire-hydrant-circles",
+    "name": "Fire Hydrant Circles",
+    "primaryMuscle": "hipFlexors",
+    "secondaryMuscles": [
+      "abductors"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/fire-hydrant-circles.mp4"
+    }
+  },
+  {
+    "id": "kneeling-posterior-hip-capsule-mobilization",
+    "slug": "kneeling-posterior-hip-capsule-mobilization",
+    "name": "Kneeling Hip Capsule Mobilization",
+    "primaryMuscle": "hipFlexors",
+    "secondaryMuscles": [
+      "glutes"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/kneeling-posterior-hip-capsule-mobilization.mp4"
+    }
+  },
+  {
+    "id": "it-band-foam-rolling",
+    "slug": "it-band-foam-rolling",
+    "name": "IT Band Foam Rolling",
+    "primaryMuscle": "itBand",
+    "secondaryMuscles": [
+      "quads"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/it-band-foam-rolling.mp4"
+    }
+  },
+  {
+    "id": "plantar-fascia-lacrosse-ball",
+    "slug": "plantar-fascia-lacrosse-ball",
+    "name": "Plantar Fascia Release",
+    "primaryMuscle": "plantar",
+    "secondaryMuscles": [],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/plantar-fascia-lacrosse-ball.mp4"
+    }
+  },
+  {
+    "id": "palmar-fascia-lacrosse-ball",
+    "slug": "palmar-fascia-lacrosse-ball",
+    "name": "Palm Release",
+    "primaryMuscle": "palmar",
+    "secondaryMuscles": [
+      "forearm"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/palmar-fascia-lacrosse-ball.mp4"
+    }
+  },
+  {
+    "id": "neck-tiger-tail",
+    "slug": "neck-tiger-tail",
+    "name": "Neck Release",
+    "primaryMuscle": "neck",
+    "secondaryMuscles": [
+      "traps"
+    ],
+    "region": "full",
+    "equipment": [],
+    "level": "beginner",
+    "type": "compound",
+    "jointStress": [],
+    "gear": [],
+    "cues": [],
+    "video": {
+      "path": "media/video/neck-tiger-tail.mp4"
+    }
+  }
+]

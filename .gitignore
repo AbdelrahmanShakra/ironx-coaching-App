@@ -1,0 +1,25 @@
+node_modules/
+.expo/
+coverage/
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+android/.gradle/
+android/app/build/
+ios/Pods/
+
+# Local backups and generated review files
+*.bak
+*.backup
+*.before-*
+*.pre-*
+.easignore.*
+eas.json.*
+metro-check/
+IRONX_REVIEW_REPORT.md
+anatomy-*-report.txt
+anatomy-final-inspection.txt
+src/screens/*.backup
+anatomy-report.txt

@@ -1,0 +1,1 @@
+The Ecorche binary model and its structure catalog are downloaded by `scripts/fetch-anatomy-model.mjs` during `npm install` / EAS dependency installation. The downloader pins the upstream Git commit and verifies the GLB header, exact byte sizes, and 634-record structure catalog.
