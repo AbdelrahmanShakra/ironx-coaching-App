@@ -10,16 +10,14 @@ android/.gradle/
 android/app/build/
 ios/Pods/
 
-# Local backups and generated review files
+# Local backups and inspection artifacts
+*.before-*
 *.bak
 *.backup
-*.before-*
+*.legacy
 *.pre-*
-.easignore.*
-eas.json.*
 metro-check/
-IRONX_REVIEW_REPORT.md
-anatomy-*-report.txt
-anatomy-final-inspection.txt
-src/screens/*.backup
-anatomy-report.txt
+*-report.txt
+anatomy-*.txt
+ironx-final-review.txt
+*.log

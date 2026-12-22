@@ -26,6 +26,8 @@ import { MemberExtrasScreen } from './src/screens/MemberExtrasScreen';
 import { GymModelScreen } from './src/screens/GymModelScreen';
 import { CommunityHubScreen } from './src/screens/CommunityHubScreen';
 import { AnatomyLabScreen } from './src/screens/AnatomyLabScreen';
+import { CoachPlanBuilder } from './src/screens/CoachPlanBuilder';
+import { SpecialSpaceScreen } from './src/screens/SpecialSpaceScreen';
 
 
 
@@ -54,7 +56,7 @@ export default function App() {
     else if (delta < -5) setCompactTabBar(false);
     lastScrollY.current = y;
   };
-  const [detail, setDetail] = useState<'messages' | 'membership' | 'profile' | 'coach' | 'security' | 'food' | 'progress' | 'payments' | 'admin' | 'extras' | 'gymModel' | 'community' | 'anatomyLab' | null>(null);
+  const [detail, setDetail] = useState<'messages' | 'membership' | 'profile' | 'coach' | 'security' | 'food' | 'progress' | 'payments' | 'admin' | 'extras' | 'gymModel' | 'community' | 'anatomyLab' | 'specialSpace' | null>(null);
   const [securityReady, setSecurityReady] = useState(false);
   const [securityEnabled, setSecurityEnabled] = useState(false);
   const [pinConfigured, setPinConfigured] = useState(false);
@@ -72,6 +74,7 @@ export default function App() {
   const [authName, setAuthName] = useState('');
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
+  const [authGender, setAuthGender] = useState<'male' | 'female'>('male');
   const [busy, setBusy] = useState(false);
   const [workout, setWorkout] = useState<Plan | null>(null);
   const [weeklySchedule, setWeeklySchedule] = useState<{ day_of_week: number; is_rest_day: boolean; workout_name: string }[]>(
@@ -82,6 +85,8 @@ export default function App() {
   const [workoutSaving, setWorkoutSaving] = useState(false);
   const [nutrition, setNutrition] = useState<Plan | null>(null);
   const [membership, setMembership] = useState<any | null>(null);
+  const [specialAccess, setSpecialAccess] = useState(false);
+  const hasFullAccess = ['coach', 'admin'].includes(profile?.role ?? '') || specialAccess || membership?.status === 'active';
   const [activationCode, setActivationCode] = useState('');
   const [aiInput, setAiInput] = useState('');
   const [aiHistory, setAiHistory] = useState<ChatItem[]>([]);
@@ -95,6 +100,7 @@ export default function App() {
   const [coachPlanSummary, setCoachPlanSummary] = useState('');
   const [coachPlanContent, setCoachPlanContent] = useState('[{\"day\":\"DAY 01\",\"exercises\":[{\"name\":\"Exercise name\",\"sets\":\"3 × 8–10\"}]}]');
   const [profileName, setProfileName] = useState('');
+  const [profileGender, setProfileGender] = useState<'male' | 'female'>('male');
   const [profileAvatarPath, setProfileAvatarPath] = useState('preset:01');
   const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
   const [accent, setAccent] = useState('#A5F36B');
@@ -196,9 +202,9 @@ export default function App() {
     if (!supabase || !session?.user.id) return;
     const uid = session.user.id;
 
-    const [profileResult, workoutPlanResult, nutritionPlanResult, scheduleResult, logsResult, trialResult, paidMembershipResult] = await Promise.all([
+    const [profileResultWithGender, workoutPlanResult, nutritionPlanResult, scheduleResult, logsResult, trialResult, paidMembershipResult, specialAccessResult] = await Promise.all([
       supabase.from('profiles')
-        .select('id,display_name,role,avatar_path')
+        .select('id,display_name,role,avatar_path,gender')
         .eq('id', uid)
         .maybeSingle(),
       supabase.from('workout_plans')
@@ -236,7 +242,14 @@ export default function App() {
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle(),
+      supabase.from('ironx_special_access_grants')
+        .select('user_id,granted_at')
+        .eq('user_id', uid)
+        .maybeSingle(),
     ]);
+    const profileResult = profileResultWithGender.error && ['PGRST204','42703'].includes(profileResultWithGender.error.code || '')
+      ? await supabase.from('profiles').select('id,display_name,role,avatar_path').eq('id', uid).maybeSingle()
+      : profileResultWithGender;
 
     for (const result of [profileResult, workoutPlanResult, nutritionPlanResult, scheduleResult, logsResult, trialResult]) {
       if (result.error) throw result.error;
@@ -246,6 +259,10 @@ export default function App() {
     if (paidMembershipResult.error && !['PGRST205','42P01'].includes(paidMembershipResult.error.code || '')) {
       throw paidMembershipResult.error;
     }
+    if (specialAccessResult.error && !['PGRST205','42P01'].includes(specialAccessResult.error.code || '')) {
+      throw specialAccessResult.error;
+    }
+    setSpecialAccess(Boolean(specialAccessResult.data?.user_id));
 
     const p = profileResult.data;
     if (p) {
@@ -253,7 +270,9 @@ export default function App() {
         id: p.id,
         display_name: p.display_name || '',
         role: p.role,
+        gender: ('gender' in p && p.gender === 'female') ? 'female' : 'male',
       } as Profile);
+      setProfileGender(('gender' in p && p.gender === 'female') ? 'female' : 'male');
       setProfileName(p.display_name || '');
       setProfileAvatarPath(p.avatar_path || 'preset:01');
 
@@ -315,7 +334,7 @@ export default function App() {
 
   }, [session?.user.id]);
 
-  useEffect(() => { loadMemberData().catch(() => {}); }, [loadMemberData]);
+  useEffect(() => { loadMemberData().catch((error) => console.error('[IRONX] loadMemberData failed:', error)); }, [loadMemberData]);
 
   const toggleScheduleDay = (day: number) => {
     setWeeklySchedule(current => current.map(item =>
@@ -556,7 +575,7 @@ export default function App() {
         const { data, error } = await supabase.auth.signUp({
           email: authEmail.trim(),
           password: authPassword,
-          options: { data: { display_name: authName.trim() } }
+          options: { data: { display_name: authName.trim(), gender: authGender } }
         });
         if (error) throw error;
 
@@ -617,7 +636,8 @@ export default function App() {
         if (error) throw error;
       }
       setMembership(null);
-      setDetail(null); setTab('home'); setSession(null);
+      setDetail(null); setTab('home');
+      setSpecialAccess(false); setSession(null);
       setLocked(false); setGoodbyeVisible(true);
     } catch (e: any) {
       Alert.alert('Sign out failed', e?.message || 'Could not sign out. Try again.');
@@ -789,11 +809,15 @@ export default function App() {
     setBusy(true);
     try {
       const submittedCode = activationCode.trim();
+      const isSpecialCode = /^IXS-[0-9A-F]{24}$/i.test(submittedCode);
       const isPaidCode = /^IX-[0-9A-F]{24}$/i.test(submittedCode);
-      const { data, error } = isPaidCode
-        ? await supabase.rpc('ironx_redeem_paid_activation_code', { p_code: submittedCode })
-        : await supabase.rpc('redeem_ironx_trial_code', { p_code: submittedCode });
+      const { data, error } = isSpecialCode
+        ? await supabase.rpc('ironx_redeem_special_access_code', { p_code: submittedCode })
+        : isPaidCode
+          ? await supabase.rpc('ironx_redeem_paid_activation_code', { p_code: submittedCode })
+          : await supabase.rpc('redeem_ironx_trial_code', { p_code: submittedCode });
       if (error?.code === 'PGRST202' && isPaidCode) throw new Error(lang === 'ar' ? 'نظام تفعيل الباقات المدفوعة لسه محتاج Migration قاعدة البيانات.' : 'Paid activation requires the pending database migration.');
+      if (error?.code === 'PGRST202' && isSpecialCode) throw new Error(lang === 'ar' ? 'ميزة الوصول الكامل لسه محتاجة تحديث قاعدة البيانات.' : 'Special full access needs the pending database migration.');
       if (error) throw error;
       if (!data?.ok) {
         Alert.alert('Activation failed', data?.message || 'Check the code and try again.');
@@ -801,10 +825,12 @@ export default function App() {
       }
       setActivationCode('');
       await loadMemberData();
-      Alert.alert(
-        'Membership activated',
-        `${data?.plan_code || 'TRIAL'} · ${data?.duration_days || 0} days.`
-      );
+      // Membership activated or special full-access grant refreshed.
+      if (isSpecialCode) {
+        Alert.alert(lang === 'ar' ? 'تم فتح IRONX بالكامل' : 'IRONX fully unlocked', lang === 'ar' ? 'كل المميزات المقفولة اتفتحت، ومعاها المساحة الشخصية الحصرية.' : 'All locked app features and your exclusive Personal Space are now unlocked.');
+      } else {
+        Alert.alert('Membership activated', `${data?.plan_code || 'TRIAL'} · ${data?.duration_days || 0} days.`);
+      }
     } catch (e: any) { Alert.alert('Activation failed', e?.message || 'Check the code and try again.'); }
     finally { setBusy(false); }
   };
@@ -840,10 +866,15 @@ export default function App() {
 
     setBusy(true);
     try {
-      const { error } = await supabase.from('profiles')
-        .update({ display_name: profileName.trim(), avatar_path: profileAvatarPath })
+      let { error } = await supabase.from('profiles')
+        .update({ display_name: profileName.trim(), avatar_path: profileAvatarPath, gender: profileGender })
         .eq('id', session.user.id);
-
+      if (error && ['PGRST204','42703'].includes(error.code || '')) {
+        const fallback = await supabase.from('profiles')
+          .update({ display_name: profileName.trim(), avatar_path: profileAvatarPath })
+          .eq('id', session.user.id);
+        error = fallback.error;
+      }
       if (error) throw error;
 
       await loadMemberData();
@@ -987,7 +1018,7 @@ export default function App() {
   if (booting || !securityReady) return <View style={s.loading}><ActivityIndicator color={C.green} size="large" /><Text style={s.muted}>IRONX · Initializing</Text></View>;
   if (goodbyeVisible) return <WelcomeGoodbyeScreen lang={lang} mode="goodbye" onContinue={() => setGoodbyeVisible(false)} />;
   if (!isSignedIn) {
-    return <AuthScreen lang={lang} setLang={setLang} authMode={authMode} setAuthMode={setAuthMode} authName={authName} setAuthName={setAuthName} authEmail={authEmail} setAuthEmail={setAuthEmail} authPassword={authPassword} setAuthPassword={setAuthPassword} onSubmit={signInOrUp} onDemo={enterDemo} busy={busy} />;
+    return <AuthScreen lang={lang} setLang={setLang} authMode={authMode} setAuthMode={setAuthMode} authName={authName} setAuthName={setAuthName} authEmail={authEmail} setAuthEmail={setAuthEmail} authPassword={authPassword} setAuthPassword={setAuthPassword} authGender={authGender} setAuthGender={setAuthGender} onSubmit={signInOrUp} onDemo={enterDemo} busy={busy} />;
   }
 
   return (
@@ -1000,29 +1031,30 @@ export default function App() {
       {detail ? (
         <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled" onScroll={handleMainScroll} scrollEventThrottle={16}>
           <Pressable onPress={() => setDetail(null)} style={s.backButton}><Text style={s.backText}>‹  {t.back}</Text></Pressable>
-          {detail === 'membership' && <MembershipScreen lang={lang} membership={membership} memberName={profile?.display_name || 'IRONX Member'} memberId={currentUserId} code={activationCode} setCode={setActivationCode} onRedeem={redeemCode} onWhatsApp={openWhatsApp} busy={busy} />}
-          {detail === 'profile' && <ProfileScreen lang={lang} name={profileName} setName={setProfileName} avatarPath={profileAvatarPath} avatarUrl={profileAvatarUrl} setAvatarPath={(value: string) => { setProfileAvatarPath(value); setProfileAvatarUrl(null); }} choosePhoto={chooseProfilePhoto} accent={accent} setAccent={setAccent} save={saveProfile} signOut={signOut} busy={busy} />}
+          {detail === 'membership' && <MembershipScreen lang={lang} membership={membership} specialAccess={specialAccess} memberName={profile?.display_name || 'IRONX Member'} memberId={currentUserId} code={activationCode} setCode={setActivationCode} onRedeem={redeemCode} onWhatsApp={openWhatsApp} busy={busy} />}
+          {detail === 'profile' && <ProfileScreen lang={lang} name={profileName} setName={setProfileName} gender={profileGender} setGender={setProfileGender} avatarPath={profileAvatarPath} avatarUrl={profileAvatarUrl} setAvatarPath={(value: string) => { setProfileAvatarPath(value); setProfileAvatarUrl(null); }} choosePhoto={chooseProfilePhoto} accent={accent} setAccent={setAccent} save={saveProfile} signOut={signOut} busy={busy} />}
           {detail === 'messages' && <MessagesScreen lang={lang} role={role} messages={messages} input={messageInput} setInput={setMessageInput} send={sendCoachMessage} busy={busy} />}
-          {detail === 'coach' && <CoachScreen lang={lang} members={members} selectedMember={selectedMember} setSelectedMember={(id: string) => { setSelectedMember(id); loadMessages(id).catch(() => {}); }} messages={messages} input={messageInput} setInput={setMessageInput} send={sendCoachMessage} checkin={checkin} setCheckin={setCheckin} saveCheckin={saveCheckin} planType={coachPlanType} setPlanType={(type: 'workout' | 'nutrition') => { setCoachPlanType(type); setCoachPlanContent(type === 'workout' ? '[{\"day\":\"DAY 01\",\"exercises\":[{\"name\":\"Exercise name\",\"sets\":\"3 × 8–10\"}]}]' : '[{\"meal\":\"MEAL 01\",\"name\":\"Meal name\",\"note\":\"Meal notes\"}]'); }} planTitle={coachPlanTitle} setPlanTitle={setCoachPlanTitle} planSummary={coachPlanSummary} setPlanSummary={setCoachPlanSummary} planContent={coachPlanContent} setPlanContent={setCoachPlanContent} savePlan={saveCoachPlan} busy={busy} />}
+          {detail === 'coach' && <CoachScreen supabase={supabase} userId={currentUserId} lang={lang} members={members} selectedMember={selectedMember} setSelectedMember={(id: string) => { setSelectedMember(id); loadMessages(id).catch(() => {}); }} messages={messages} input={messageInput} setInput={setMessageInput} send={sendCoachMessage} checkin={checkin} setCheckin={setCheckin} saveCheckin={saveCheckin} planType={coachPlanType} setPlanType={(type: 'workout' | 'nutrition') => { setCoachPlanType(type); setCoachPlanContent(type === 'workout' ? '[{\"day\":\"DAY 01\",\"exercises\":[{\"name\":\"Exercise name\",\"sets\":\"3 × 8–10\"}]}]' : '[{\"meal\":\"MEAL 01\",\"name\":\"Meal name\",\"note\":\"Meal notes\"}]'); }} planTitle={coachPlanTitle} setPlanTitle={setCoachPlanTitle} planSummary={coachPlanSummary} setPlanSummary={setCoachPlanSummary} planContent={coachPlanContent} setPlanContent={setCoachPlanContent} savePlan={saveCoachPlan} busy={busy} />}
           {detail === 'security' && <SecurityScreen lang={lang} pinConfigured={pinConfigured} securityEnabled={securityEnabled} biometricAvailable={biometricAvailable} biometricEnabled={biometricEnabled} autoLockEnabled={autoLockEnabled} newPin={newPin} setNewPin={setNewPin} confirmPin={confirmPin} setConfirmPin={setConfirmPin} savePin={saveSecurityPin} setBiometric={setBiometricLock} setAutoLock={setAutoLock} disableSecurity={disableSecurity} />}
           {detail === 'food' && <FoodLogScreen supabase={supabase} userId={currentUserId} lang={lang} demoMode={demoMode} role={role} />}
           {detail === 'extras' && <MemberExtrasScreen lang={lang} userId={currentUserId} supabase={supabase} demoMode={demoMode} />}
-          {detail === 'gymModel' && <GymModelScreen supabase={supabase} userId={currentUserId} name={profile?.display_name || 'Member'} lang={lang} demoMode={demoMode} />}
+          {detail === 'gymModel' && <GymModelScreen supabase={supabase} userId={currentUserId} name={profile?.display_name || 'Member'} gender={profile?.gender || 'male'} lang={lang} demoMode={demoMode} />}
           {detail === 'anatomyLab' && <AnatomyLabScreen lang={lang} />}
+          {detail === 'specialSpace' && specialAccess && <SpecialSpaceScreen supabase={supabase} userId={currentUserId} lang={lang} demoMode={demoMode} />}
           {detail === 'community' && <CommunityHubScreen lang={lang} userId={currentUserId} role={role} name={profile?.display_name || 'IRONX Member'} supabase={supabase} demoMode={demoMode} />}
-          {detail === 'progress' && (membership?.status === 'active' ? <ProgressPhotosScreen supabase={supabase} userId={currentUserId} lang={lang} demoMode={demoMode} role={role} /> : <FeatureLockedScreen lang={lang} onOpenMembership={() => setDetail('membership')} />)}
+          {detail === 'progress' && (hasFullAccess ? <ProgressPhotosScreen supabase={supabase} userId={currentUserId} lang={lang} demoMode={demoMode} role={role} /> : <FeatureLockedScreen lang={lang} onOpenMembership={() => setDetail('membership')} />)}
           {detail === 'payments' && <PaymentsScreen supabase={supabase} userId={currentUserId} lang={lang} demoMode={demoMode} role={role} />}
           {detail === 'admin' && <AdminToolsScreen supabase={supabase} userId={currentUserId} lang={lang} demoMode={demoMode} role={role} />}
         </ScrollView>
       ) : (
         <>
           <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled" onScroll={handleMainScroll} scrollEventThrottle={16}>
-            {tab === 'home' && <HomeScreen lang={lang} name={profile?.display_name || 'Member'} workout={workout} nutrition={nutrition} membership={membership} weeklySchedule={weeklySchedule} workoutLogs={workoutLogs} go={setTab} openDetail={setDetail} />}
+            {tab === 'home' && <HomeScreen lang={lang} name={profile?.display_name || 'Member'} workout={workout} nutrition={nutrition} membership={membership} specialAccess={specialAccess} weeklySchedule={weeklySchedule} workoutLogs={workoutLogs} go={setTab} openDetail={setDetail} />}
             {tab === 'training' && <PlanScreen lang={lang} title={t.trainingCard} plan={workout} empty={t.noPlan} exportPlan={() => exportPlan(workout, 'Training plan')} schedule={weeklySchedule} onToggleScheduleDay={toggleScheduleDay} onSaveSchedule={saveWeeklySchedule} scheduleSaving={scheduleSaving} onFinishWorkout={finishWorkout} workoutSaving={workoutSaving} />}
             {tab === 'library' && <LibraryScreen lang={lang} userId={currentUserId} demoMode={demoMode} onBackHandlerReady={(handler: () => boolean) => { libraryBackHandlerRef.current = handler; }} />}
             {tab === 'nutrition' && <NutritionScreen lang={lang} plan={nutrition} empty={t.noPlan} exportPlan={() => exportPlan(nutrition, 'Nutrition plan')} supabase={supabase} userId={currentUserId} demoMode={demoMode} />}
-            {tab === 'ai' && (membership?.status === 'active' ? <AIScreen lang={lang} history={aiHistory} input={aiInput} setInput={setAiInput} send={askAI} busy={busy} /> : <FeatureLockedScreen lang={lang} onOpenMembership={() => setDetail('membership')} />)}
-            {tab === 'more' && <MoreScreen lang={lang} role={role} openDetail={setDetail} signOut={signOut} />}
+            {tab === 'ai' && (hasFullAccess ? <AIScreen lang={lang} history={aiHistory} input={aiInput} setInput={setAiInput} send={askAI} busy={busy} /> : <FeatureLockedScreen lang={lang} onOpenMembership={() => setDetail('membership')} />)}
+            {tab === 'more' && <MoreScreen lang={lang} role={role} specialAccess={specialAccess} openDetail={setDetail} signOut={signOut} />}
           </ScrollView>
           <FloatingTabBar lang={lang} tab={tab} setTab={setTab} labels={t} compact={compactTabBar} />
         </>
@@ -1034,31 +1066,8 @@ export default function App() {
 }
 
 function FloatingTabBar({ lang, tab, setTab, labels, compact }: any) {
-  const progress = useRef(new Animated.Value(compact ? 1 : 0)).current;
-
-  useEffect(() => {
-    Animated.spring(progress, {
-      toValue: compact ? 1 : 0,
-      speed: 20,
-      bounciness: 5,
-      useNativeDriver: false,
-    }).start();
-  }, [compact, progress]);
-
-  const height = progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [76, 56],
-  });
-
-  const labelOpacity = progress.interpolate({
-    inputRange: [0, 0.65, 1],
-    outputRange: [1, 0, 0],
-  });
-
-  const labelHeight = progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [13, 0],
-  });
+  const rtl = lang === 'ar';
+  const tabs: Tab[] = ['home', 'training', 'library', 'nutrition', 'ai', 'more'];
 
   const icons: Record<Tab, string> = {
     home: '⌂',
@@ -1069,7 +1078,49 @@ function FloatingTabBar({ lang, tab, setTab, labels, compact }: any) {
     more: '•••',
   };
 
-  const tabs: Tab[] = ['home', 'training', 'library', 'nutrition', 'ai', 'more'];
+  const visualIndex = rtl ? tabs.length - 1 - tabs.indexOf(tab) : tabs.indexOf(tab);
+  const [barWidth, setBarWidth] = useState(0);
+  const activePosition = useRef(new Animated.Value(visualIndex)).current;
+  const compactProgress = useRef(new Animated.Value(compact ? 1 : 0)).current;
+
+  useEffect(() => {
+    Animated.spring(activePosition, {
+      toValue: visualIndex,
+      speed: 18,
+      bounciness: 7,
+      useNativeDriver: false,
+    }).start();
+  }, [visualIndex, activePosition]);
+
+  useEffect(() => {
+    Animated.spring(compactProgress, {
+      toValue: compact ? 1 : 0,
+      speed: 20,
+      bounciness: 5,
+      useNativeDriver: false,
+    }).start();
+  }, [compact, compactProgress]);
+
+  const height = compactProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [76, 56],
+  });
+
+  const labelOpacity = compactProgress.interpolate({
+    inputRange: [0, 0.65, 1],
+    outputRange: [1, 0, 0],
+  });
+
+  const labelHeight = compactProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [13, 0],
+  });
+
+  const itemWidth = Math.max(0, (barWidth - 14) / tabs.length);
+  const capsuleX = activePosition.interpolate({
+    inputRange: [0, tabs.length - 1],
+    outputRange: [0, itemWidth * (tabs.length - 1)],
+  });
 
   return (
     <Animated.View
@@ -1080,17 +1131,17 @@ function FloatingTabBar({ lang, tab, setTab, labels, compact }: any) {
         borderRadius: 27,
         overflow: 'hidden',
         borderWidth: 1,
-        borderColor: 'rgba(220,245,226,0.22)',
+        borderColor: 'rgba(220,245,226,0.24)',
         backgroundColor: 'rgba(13,19,15,0.72)',
         shadowColor: '#A5F36B',
-        shadowOpacity: 0.13,
-        shadowRadius: 18,
+        shadowOpacity: 0.16,
+        shadowRadius: 20,
         shadowOffset: { width: 0, height: 5 },
         elevation: 12,
       }}
     >
       <BlurView
-        intensity={78}
+        intensity={85}
         tint="dark"
         style={StyleSheet.absoluteFillObject}
       />
@@ -1100,20 +1151,44 @@ function FloatingTabBar({ lang, tab, setTab, labels, compact }: any) {
         style={{
           ...StyleSheet.absoluteFillObject,
           borderTopWidth: 1,
-          borderTopColor: 'rgba(255,255,255,0.16)',
+          borderTopColor: 'rgba(255,255,255,0.20)',
           backgroundColor: 'rgba(255,255,255,0.025)',
         }}
       />
 
       <View
+        onLayout={(event) => setBarWidth(event.nativeEvent.layout.width)}
         style={{
           flex: 1,
-          flexDirection: lang === 'ar' ? 'row-reverse' : 'row',
+          flexDirection: rtl ? 'row-reverse' : 'row',
           alignItems: 'center',
           paddingHorizontal: 7,
           paddingVertical: 5,
         }}
       >
+        {itemWidth > 0 && (
+          <Animated.View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              left: 7,
+              top: 5,
+              bottom: 5,
+              width: itemWidth,
+              borderRadius: 21,
+              backgroundColor: 'rgba(165,243,107,0.15)',
+              borderWidth: 1,
+              borderColor: 'rgba(190,255,160,0.48)',
+              shadowColor: '#A5F36B',
+              shadowOpacity: 0.28,
+              shadowRadius: 12,
+              shadowOffset: { width: 0, height: 0 },
+              elevation: 4,
+              transform: [{ translateX: capsuleX }],
+            }}
+          />
+        )}
+
         {tabs.map((key) => {
           const active = tab === key;
 
@@ -1127,11 +1202,6 @@ function FloatingTabBar({ lang, tab, setTab, labels, compact }: any) {
                 alignItems: 'center',
                 justifyContent: 'center',
                 borderRadius: 21,
-                backgroundColor: active
-                  ? `${C.green}22`
-                  : 'transparent',
-                borderWidth: active ? 1 : 0,
-                borderColor: C.green,
                 gap: 2,
               }}
             >
@@ -1443,7 +1513,7 @@ const authErrorStyle = { color: '#FF6673', fontSize: 12, lineHeight: 18, marginT
 const authSuccessStyle = { color: '#65D9A0', fontSize: 12, lineHeight: 18, marginTop: 10, textAlign: 'center' as const };
 
 function AuthScreen(props: any) {
-  const { lang, setLang, authMode, setAuthMode, authName, setAuthName, authEmail, setAuthEmail, authPassword, setAuthPassword, onSubmit, onDemo, busy } = props;
+  const { lang, setLang, authMode, setAuthMode, authName, setAuthName, authEmail, setAuthEmail, authPassword, setAuthPassword, authGender, setAuthGender, onSubmit, onDemo, busy } = props;
   const rtl = lang === 'ar'; const t = copy[lang as Lang];
   const [fieldErrors, setFieldErrors] = useState<{ name?: string; email?: string; password?: string }>({});
   const [formMessage, setFormMessage] = useState<{ text: string; type: 'error' | 'success' }>({ text: '', type: 'error' });
@@ -1480,6 +1550,11 @@ function AuthScreen(props: any) {
         {authMode === 'signup' && <>
           <Field label={t.name} value={authName} onChangeText={(value: string) => { setAuthName(value); clearFieldError('name'); }} placeholder="Abdelrahman" autoCapitalize="words" />
           {!!fieldErrors.name && <Text style={authErrorStyle}>{fieldErrors.name}</Text>}
+          <Text style={s.fieldLabel}>{rtl ? 'نوع الشخصية' : 'AVATAR TYPE'}</Text>
+          <View style={s.langOptions}>
+            <Pressable onPress={() => setAuthGender('male')} style={[s.planTypeButton, authGender === 'male' && s.planTypeActive]}><Text style={[s.secondaryButtonText, authGender === 'male' && { color: C.green }]}>{rtl ? 'ولد' : 'MALE'}</Text></Pressable>
+            <Pressable onPress={() => setAuthGender('female')} style={[s.planTypeButton, authGender === 'female' && s.planTypeActive]}><Text style={[s.secondaryButtonText, authGender === 'female' && { color: C.green }]}>{rtl ? 'بنت' : 'FEMALE'}</Text></Pressable>
+          </View>
         </>}
         <Field label={t.email} value={authEmail} onChangeText={(value: string) => { setAuthEmail(value); clearFieldError('email'); }} placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" />
         {!!fieldErrors.email && <Text style={authErrorStyle}>{fieldErrors.email}</Text>}
@@ -1495,7 +1570,7 @@ function AuthScreen(props: any) {
   </ImageBackground></SafeAreaView>;
 }
 
-function HomeScreen({ lang, name, workout, nutrition, membership, weeklySchedule, workoutLogs, go, openDetail }: any) {
+function HomeScreen({ lang, name, workout, nutrition, membership, specialAccess, weeklySchedule, workoutLogs, go, openDetail }: any) {
   const t = copy[lang as Lang];
   const rtl = lang === 'ar';
   const today = new Date().getDay();
@@ -1541,7 +1616,7 @@ function HomeScreen({ lang, name, workout, nutrition, membership, weeklySchedule
       <View style={s.heroDivider} />
       <View style={s.heroStats}>
         <View>
-          <Text style={s.statValue}>{membership?.status === 'active' ? 'ACTIVE' : membership?.status === 'preview' ? 'PREVIEW' : '—'}</Text>
+          <Text style={s.statValue}>{specialAccess ? 'SPECIAL' : membership?.status === 'active' ? 'ACTIVE' : membership?.status === 'preview' ? 'PREVIEW' : '—'}</Text>
           <Text style={s.statLabel}>{lang === 'ar' ? 'العضوية' : 'MEMBERSHIP'}</Text>
         </View>
         <View style={s.statDivider} />
@@ -2196,7 +2271,7 @@ function NutritionScreen({ lang, plan, empty, exportPlan, supabase, userId, demo
   const rtl = lang === 'ar';
   return <View style={{ gap: 16 }}><PageHeader kicker="IRONX / NUTRITION" title={copy[lang as Lang].nutrition} subtitle={lang === 'ar' ? 'التغذية جزء من الخطة، مش عقاب ولا حرمان.' : 'Fuel the work with a plan you can actually follow.'} rtl={rtl} />
     <WaterTracker supabase={supabase} userId={userId} lang={lang} demoMode={demoMode} targetLiters={plan?.water_liters} />
-    {plan ? <><GlassCard><Text style={s.cardKicker}>CURRENT NUTRITION PLAN</Text><Text style={s.bigCardTitle}>{plan.title}</Text><Text style={s.cardDescription}>{plan.summary}</Text>{(plan.daily_calories || plan.daily_protein_g) ? <View style={s.nutritionStats}>{plan.daily_calories ? <Metric label="DAILY ENERGY" value={String(plan.daily_calories)} unit="kcal" /> : null}{plan.daily_protein_g ? <Metric label="PROTEIN" value={String(plan.daily_protein_g)} unit="g" /> : null}</View> : <Text style={s.helperText}>Personal targets are set by your coach. No generic calorie target is assigned in this preview.</Text>}</GlassCard>{(plan.plan || []).map((meal: any, i: number) => <GlassCard key={i}><Text style={s.cardKicker}>{meal.meal || `MEAL ${String(i + 1).padStart(2, '0')}`}</Text><Text style={s.cardTitle}>{meal.name || meal.title || 'Meal'}</Text><Text style={s.cardDescription}>{meal.note || meal.description || ''}</Text></GlassCard>)}<PrimaryButton title={copy[lang as Lang].export} onPress={exportPlan} /></> : <EmptyState title={empty} subtitle={lang === 'ar' ? 'خطة التغذية هتظهر هنا لما تتضاف لحسابك.' : 'Your coach-assigned nutrition plan will appear here when it is ready.'} />}
+    {plan ? <><GlassCard><Text style={s.cardKicker}>CURRENT NUTRITION PLAN</Text><Text style={s.bigCardTitle}>{plan.title}</Text><Text style={s.cardDescription}>{plan.summary}</Text>{(plan.daily_calories || plan.daily_protein_g) ? <View style={s.nutritionStats}>{plan.daily_calories ? <Metric label="DAILY ENERGY" value={String(plan.daily_calories)} unit="kcal" /> : null}{plan.daily_protein_g ? <Metric label="PROTEIN" value={String(plan.daily_protein_g)} unit="g" /> : null}</View> : <Text style={s.helperText}>Personal targets are set by your coach. No generic calorie target is assigned in this preview.</Text>}</GlassCard>{(plan.plan || []).map((meal: any, i: number) => <GlassCard key={i}><Text style={s.cardKicker}>{meal.meal || `MEAL ${String(i + 1).padStart(2, '0')}`}</Text><Text style={s.cardTitle}>{meal.name || meal.title || 'Meal'}</Text>{Array.isArray(meal.foods) && meal.foods.length ? meal.foods.map((food: any, j: number) => <View key={`${food.id || food.name}-${j}`} style={s.rowBetween}><Text style={s.cardDescription}>{food.name} · {food.quantity || '—'}</Text><Text style={s.helperText}>{food.calories ?? '—'} kcal · P {food.protein_g ?? '—'}g · {food.nutrition_basis || 'per 100 g estimate'}</Text></View>) : <Text style={s.cardDescription}>{meal.note || meal.description || ''}</Text>}</GlassCard>)}<PrimaryButton title={copy[lang as Lang].export} onPress={exportPlan} /></> : <EmptyState title={empty} subtitle={lang === 'ar' ? 'خطة التغذية هتظهر هنا لما تتضاف لحسابك.' : 'Your coach-assigned nutrition plan will appear here when it is ready.'} />}
     <Text style={s.helperText}>{lang === 'ar' ? 'التطبيق للتثقيف والتنظيم، مش بديل عن طبيب أو أخصائي تغذية.' : 'Nutrition guidance in this app is educational and does not replace qualified medical care.'}</Text>
   </View>;
 }
@@ -2266,10 +2341,10 @@ function SecurityScreen({ lang, pinConfigured, securityEnabled, biometricAvailab
   </View>;
 }
 
-function MoreScreen({ lang, role, openDetail, signOut }: any) {
+function MoreScreen({ lang, role, specialAccess, openDetail, signOut }: any) {
   const t = copy[lang as Lang];
   return <View style={{ gap: 16 }}><PageHeader kicker="IRONX / CONTROL" title={t.more} subtitle={lang === 'ar' ? 'كل أدوات عضويتك في مكان واحد.' : 'Your membership tools and account controls.'} rtl={lang === 'ar'} />
-    <GlassCard><MenuRow icon="✧" title={lang === 'ar' ? 'المجتمع والمكافآت' : 'Community & rewards'} description={lang === 'ar' ? 'التحديات والإحالات والتواصل' : 'Challenges, referrals and support'} onPress={() => openDetail('community')} /><Divider /><MenuRow icon="▦" title={lang === 'ar' ? 'Gym Model' : 'Gym Model'} description={lang === 'ar' ? 'شخصية 3D والنقاط والترتيب والتحديات' : '3D companion, points, ranking and challenges'} onPress={() => openDetail('gymModel')} /><Divider /><MenuRow icon="⬡" title={lang === 'ar' ? 'IRONX Anatomy Lab' : 'IRONX Anatomy Lab'} description={lang === 'ar' ? 'مجسم تشريحي 3D واختيار العضلات والتمارين' : 'Interactive 3D anatomy, muscles and exercises'} onPress={() => openDetail('anatomyLab')} /><Divider /><MenuRow icon="✦" title={lang === 'ar' ? 'أدواتك اليومية' : 'Daily tools'} description={lang === 'ar' ? 'قائمة مهام واقتباسات وشرح التطبيق' : 'To-do list, daily quotes and app guide'} onPress={() => openDetail('extras')} /><Divider /><MenuRow icon="◈" title={t.membership} description={lang === 'ar' ? 'الباقة وكود التفعيل' : 'Plan details and activation code'} onPress={() => openDetail('membership')} /><Divider /><MenuRow icon="▤" title={lang === 'ar' ? 'سجل الأكل' : 'Food log'} description={lang === 'ar' ? 'سجل الوجبات والماكروز' : 'Track meals and macros'} onPress={() => openDetail('food')} /><Divider /><MenuRow icon="▧" title={lang === 'ar' ? 'صور التقدم' : 'Progress photos'} description={lang === 'ar' ? 'صور خاصة لمتابعة التقدم' : 'Private progress tracking'} onPress={() => openDetail('progress')} /><Divider /><MenuRow icon="＄" title={lang === 'ar' ? 'المدفوعات' : 'Payments'} description={lang === 'ar' ? 'إرسال ومراجعة المدفوعات' : 'Submit and track payments'} onPress={() => openDetail('payments')} /><Divider /><MenuRow icon="↗" title={t.messages} description={lang === 'ar' ? 'تواصل مع الكوتش' : 'Your coaching conversation'} onPress={() => openDetail('messages')} /><Divider /><MenuRow icon="◎" title={t.profile} description={lang === 'ar' ? 'الاسم واللغة والحساب' : 'Name, language and account'} onPress={() => openDetail('profile')} /><Divider /><MenuRow icon="⌑" title={lang === 'ar' ? 'الأمان وقفل التطبيق' : 'Security & app lock'} description={lang === 'ar' ? 'PIN والبصمة والقفل التلقائي' : 'PIN, biometrics and auto-lock'} onPress={() => openDetail('security')} />{['coach', 'admin'].includes(role) && <><Divider /><MenuRow icon="⌘" title={t.coachDashboard} description={lang === 'ar' ? 'إدارة الأعضاء والخطط' : 'Manage members and plans'} onPress={() => openDetail('coach')} /></>}{role === 'admin' && <><Divider /><MenuRow icon="⚙" title="Admin control" description="Activation codes and payment overview" onPress={() => openDetail('admin')} /></>}</GlassCard>
+    <GlassCard><MenuRow icon="✧" title={lang === 'ar' ? 'المجتمع والمكافآت' : 'Community & rewards'} description={lang === 'ar' ? 'التحديات والإحالات والتواصل' : 'Challenges, referrals and support'} onPress={() => openDetail('community')} /><Divider /><MenuRow icon="▦" title={lang === 'ar' ? 'Gym Model' : 'Gym Model'} description={lang === 'ar' ? 'شخصية 3D والنقاط والترتيب والتحديات' : '3D companion, points, ranking and challenges'} onPress={() => openDetail('gymModel')} /><Divider /><MenuRow icon="⬡" title={lang === 'ar' ? 'IRONX Anatomy Lab' : 'IRONX Anatomy Lab'} description={lang === 'ar' ? 'مجسم تشريحي 3D واختيار العضلات والتمارين' : 'Interactive 3D anatomy, muscles and exercises'} onPress={() => openDetail('anatomyLab')} /><Divider /><MenuRow icon="✦" title={lang === 'ar' ? 'أدواتك اليومية' : 'Daily tools'} description={lang === 'ar' ? 'قائمة مهام واقتباسات وشرح التطبيق' : 'To-do list, daily quotes and app guide'} onPress={() => openDetail('extras')} /><Divider />{specialAccess && <><Divider /><MenuRow icon="♡" title={lang === 'ar' ? 'مساحتي الخاصة' : 'Personal Space'} description={lang === 'ar' ? 'ملاحظاتك ومهامك ورسائل الكوتش' : 'Your notes, tasks and scheduled coach messages'} onPress={() => openDetail('specialSpace')} /></>}<Divider /><MenuRow icon="◈" title={t.membership} description={lang === 'ar' ? 'الباقة وكود التفعيل' : 'Plan details and activation code'} onPress={() => openDetail('membership')} /><Divider /><MenuRow icon="▤" title={lang === 'ar' ? 'سجل الأكل' : 'Food log'} description={lang === 'ar' ? 'سجل الوجبات والماكروز' : 'Track meals and macros'} onPress={() => openDetail('food')} /><Divider /><MenuRow icon="▧" title={lang === 'ar' ? 'صور التقدم' : 'Progress photos'} description={lang === 'ar' ? 'صور خاصة لمتابعة التقدم' : 'Private progress tracking'} onPress={() => openDetail('progress')} /><Divider /><MenuRow icon="＄" title={lang === 'ar' ? 'المدفوعات' : 'Payments'} description={lang === 'ar' ? 'إرسال ومراجعة المدفوعات' : 'Submit and track payments'} onPress={() => openDetail('payments')} /><Divider /><MenuRow icon="↗" title={t.messages} description={lang === 'ar' ? 'تواصل مع الكوتش' : 'Your coaching conversation'} onPress={() => openDetail('messages')} /><Divider /><MenuRow icon="◎" title={t.profile} description={lang === 'ar' ? 'الاسم واللغة والحساب' : 'Name, language and account'} onPress={() => openDetail('profile')} /><Divider /><MenuRow icon="⌑" title={lang === 'ar' ? 'الأمان وقفل التطبيق' : 'Security & app lock'} description={lang === 'ar' ? 'PIN والبصمة والقفل التلقائي' : 'PIN, biometrics and auto-lock'} onPress={() => openDetail('security')} />{['coach', 'admin'].includes(role) && <><Divider /><MenuRow icon="⌘" title={t.coachDashboard} description={lang === 'ar' ? 'إدارة الأعضاء والخطط' : 'Manage members and plans'} onPress={() => openDetail('coach')} /></>}{role === 'admin' && <><Divider /><MenuRow icon="⚙" title="Admin control" description="Activation codes and payment overview" onPress={() => openDetail('admin')} /></>}</GlassCard>
     <GlassCard><Text style={s.cardKicker}>PAYMENT / CONTACT</Text><Text style={s.cardTitle}>WhatsApp coaching desk</Text><Text style={s.cardDescription}>01112492372</Text><PrimaryButton title={t.contact} onPress={() => Linking.openURL('https://wa.me/201112492372?text=' + encodeURIComponent('Hi IRONX, I need help with my membership.'))} /><View style={{ height: 10 }} /><Text style={s.cardTitle}>InstaPay contact</Text><Text style={s.cardDescription}>01004876868</Text><SecondaryButton title={lang === 'ar' ? 'مشاركة رقم InstaPay' : 'Share InstaPay number'} onPress={() => Share.share({ message: 'IRONX InstaPay contact: 01004876868' })} /></GlassCard>
     <Pressable onPress={signOut} style={s.signOutButton}><Text style={s.signOutText}>{t.signOut}</Text></Pressable>
     <Text style={s.helperText}>IRONX APP · BUILD 1.0.0 · PRIVACY-FIRST BY DESIGN</Text>
@@ -2281,19 +2356,19 @@ function FeatureLockedScreen({ lang, onOpenMembership }: { lang: Lang; onOpenMem
   return <View style={{ gap: 16 }}><PageHeader kicker="IRONX / MEMBER ACCESS" title={ar ? 'الميزة دي ضمن العضوية' : 'Membership feature'} subtitle={ar ? 'الميزة دي متاحة للحسابات ذات العضوية النشطة. باقي الأدوات الأساسية تفضل متاحة مجانًا.' : 'This feature is included with an active membership. Core app tools remain free.'} rtl={ar} /><GlassCard><Text style={s.cardTitle}>{ar ? 'افتح الميزة' : 'Unlock this feature'}</Text><Text style={s.cardDescription}>{ar ? 'راجع الباقات أو فعّل كود العضوية من صفحة العضوية.' : 'Review the plans or redeem your membership code.'}</Text><PrimaryButton title={ar ? 'عرض العضوية والباقات' : 'VIEW MEMBERSHIP'} onPress={onOpenMembership} /></GlassCard></View>;
 }
 
-function MembershipScreen({ lang, membership, memberName, memberId, code, setCode, onRedeem, onWhatsApp, busy }: any) {
+function MembershipScreen({ lang, membership, specialAccess, memberName, memberId, code, setCode, onRedeem, onWhatsApp, busy }: any) {
   const rtl = lang === 'ar'; const t = copy[lang as Lang];
   return <View style={{ gap: 16 }}><PageHeader kicker="IRONX / MEMBERSHIP" title={t.membership} subtitle={lang === 'ar' ? 'اختار مستوى الدعم المناسب ليك.' : 'Choose the level of support that fits your training.'} rtl={rtl} />
-    <GlassCard style={s.memberCard}><View style={s.rowBetween}><View><Text style={s.cardKicker}>DIGITAL MEMBER CARD</Text><Text style={s.memberCardName}>{memberName || 'IRONX Member'}</Text></View><View style={s.brandMark}><Text style={s.brandMarkText}>X</Text></View></View><View style={s.memberCardLine} /><View style={s.rowBetween}><View><Text style={s.memberCardMeta}>MEMBER ID</Text><Text style={s.memberCardId}>{memberId ? String(memberId).slice(0, 8).toUpperCase() : 'PREVIEW'}</Text></View><View><Text style={s.memberCardMeta}>STATUS</Text><Text style={s.memberCardId}>{String(membership?.status || 'PENDING').toUpperCase()}</Text></View></View><SecondaryButton title={lang === 'ar' ? 'مشاركة بيانات العضوية' : 'Share membership details'} onPress={() => Share.share({ message: `IRONX digital membership\nName: ${memberName || 'IRONX Member'}\nMember ID: ${memberId || 'PREVIEW'}\nPlan: ${membership?.plan_code || 'Not activated'}\nStatus: ${membership?.status || 'pending'}` })} /></GlassCard>
+    <GlassCard style={s.memberCard}><View style={s.rowBetween}><View><Text style={s.cardKicker}>DIGITAL MEMBER CARD</Text><Text style={s.memberCardName}>{memberName || 'IRONX Member'}</Text></View><View style={s.brandMark}><Text style={s.brandMarkText}>X</Text></View></View><View style={s.memberCardLine} /><View style={s.rowBetween}><View><Text style={s.memberCardMeta}>MEMBER ID</Text><Text style={s.memberCardId}>{memberId ? String(memberId).slice(0, 8).toUpperCase() : 'PREVIEW'}</Text></View><View><Text style={s.memberCardMeta}>STATUS</Text><Text style={s.memberCardId}>{specialAccess ? 'SPECIAL ACCESS' : String(membership?.status || 'PENDING').toUpperCase()}</Text></View></View><SecondaryButton title={lang === 'ar' ? 'مشاركة بيانات العضوية' : 'Share membership details'} onPress={() => Share.share({ message: `IRONX digital membership\nName: ${memberName || 'IRONX Member'}\nMember ID: ${memberId || 'PREVIEW'}\nPlan: ${membership?.plan_code || 'Not activated'}\nStatus: ${membership?.status || 'pending'}` })} /></GlassCard>
     {membership && <GlassCard><Text style={s.cardKicker}>CURRENT STATUS</Text><View style={s.rowBetween}><Text style={s.bigCardTitle}>{membership.plan_code || 'Membership'}</Text><Text style={s.smallBadge}>{String(membership.status || 'pending').toUpperCase()}</Text></View><Text style={s.cardDescription}>{membership.ends_at ? `Ends ${new Date(membership.ends_at).toLocaleDateString()}` : 'Your account membership status.'}</Text></GlassCard>}
     <SectionTitle title={t.packages} subtitle="01 / 03" />
     {plans.map((p, i) => <GlassCard key={p.code} style={i === 1 ? s.featuredPlan : undefined}><View style={s.rowBetween}><Text style={s.cardKicker}>SYSTEM / {String(i + 1).padStart(2, '0')}</Text>{i === 1 && <Text style={s.smallBadge}>POPULAR</Text>}</View><Text style={s.planName}>{rtl ? p.ar : p.en}</Text><Text style={s.planCode}>{p.code}</Text><Text style={s.planPrice}>{p.price}</Text><Text style={s.cardDescription}>{rtl ? p.descriptionAr : p.description}</Text><PrimaryButton title={`${t.contact} · ${p.price}`} onPress={() => onWhatsApp(`Hi IRONX, I'm interested in the ${p.code} plan (${p.price}). Please confirm the current plan details and payment steps.`)} /></GlassCard>)}
-    <GlassCard><Text style={s.cardKicker}>ACTIVATION</Text><Text style={s.cardTitle}>{t.activate}</Text><Text style={s.cardDescription}>{lang === 'ar' ? 'اكتب الكود اللي استلمته من الكوتش. كل كود صالح للاستخدام مرة واحدة.' : 'Enter the one-time code provided by your coach.'}</Text><Field label={t.code} value={code} onChangeText={setCode} placeholder="IX-XXXXXXXXXXXXXXXXXXXXXXXX" autoCapitalize="characters" /><PrimaryButton title={busy ? 'PLEASE WAIT…' : t.redeem} onPress={onRedeem} disabled={busy} /></GlassCard>
+    <GlassCard><Text style={s.cardKicker}>ACTIVATION</Text><Text style={s.cardTitle}>{t.activate}</Text><Text style={s.cardDescription}>{lang === 'ar' ? 'اكتب كود العضوية أو كود الوصول الكامل IXS. كل كود استخدام واحد.' : 'Enter a membership code or special full-access code (IXS). Each code is single-use.'}</Text><Field label={t.code} value={code} onChangeText={setCode} placeholder="IX-… / IXS-…" autoCapitalize="characters" /><PrimaryButton title={busy ? 'PLEASE WAIT…' : t.redeem} onPress={onRedeem} disabled={busy} /></GlassCard>
     <Text style={s.helperText}>Payments are confirmed by the coaching team. The app does not process card payments.</Text>
   </View>;
 }
 
-function ProfileScreen({ lang, name, setName, avatarPath, avatarUrl, setAvatarPath, choosePhoto, accent, setAccent, save, signOut, busy }: any) {
+function ProfileScreen({ lang, name, setName, gender, setGender, avatarPath, avatarUrl, setAvatarPath, choosePhoto, accent, setAccent, save, signOut, busy }: any) {
   const t = copy[lang as Lang]; const ar = lang === 'ar';
   const presets = [require('./assets/avatars/avatar-01.png'), require('./assets/avatars/avatar-02.png'), require('./assets/avatars/avatar-03.png'), require('./assets/avatars/avatar-04.png'), require('./assets/avatars/avatar-05.png'), require('./assets/avatars/avatar-06.png')];
   const colors = ['#A5F36B', '#55A8FF', '#FF626B', '#FF9B42', '#B58CFF', '#42D6C5'];
@@ -2304,6 +2379,7 @@ function ProfileScreen({ lang, name, setName, avatarPath, avatarUrl, setAvatarPa
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginVertical: 12 }}>{presets.map((img: any, i: number) => <Pressable key={i} onPress={() => setAvatarPath(`preset:${i + 1}`)} style={{ borderWidth: avatarPath === `preset:${i + 1}` ? 2 : 1, borderColor: avatarPath === `preset:${i + 1}` ? accent : C.border, borderRadius: 40, padding: 3 }}><Image source={img} style={{ width: 48, height: 48, borderRadius: 24 }} /></Pressable>)}</View>
     <SecondaryButton title={ar ? 'اختيار صورة من الجهاز' : 'CHOOSE PHOTO FROM DEVICE'} onPress={choosePhoto} />
     <Field label={t.name} value={name} onChangeText={setName} placeholder="Your name" maxLength={60} />
+    <Text style={s.fieldLabel}>{ar ? 'نوع الشخصية' : 'AVATAR TYPE'}</Text><View style={s.langOptions}><Pressable onPress={() => setGender('male')} style={[s.planTypeButton, gender === 'male' && s.planTypeActive]}><Text style={[s.secondaryButtonText, gender === 'male' && { color: C.green }]}>{ar ? 'ولد' : 'MALE'}</Text></Pressable><Pressable onPress={() => setGender('female')} style={[s.planTypeButton, gender === 'female' && s.planTypeActive]}><Text style={[s.secondaryButtonText, gender === 'female' && { color: C.green }]}>{ar ? 'بنت' : 'FEMALE'}</Text></Pressable></View>
     <PrimaryButton title={busy ? 'SAVING…' : t.save} onPress={save} disabled={busy || !name.trim()} />
   </GlassCard><GlassCard><Text style={s.cardTitle}>{ar ? 'لون التطبيق' : 'APP ACCENT COLOR'}</Text><Text style={s.cardDescription}>{ar ? 'اختار اللون اللي يظهر في الأزرار والعناصر الرئيسية.' : 'Choose the accent used by buttons and highlights.'}</Text><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 14 }}>{colors.map(color => <Pressable key={color} onPress={() => setAccent(color)} accessibilityRole="button" accessibilityLabel={`Accent ${color}`} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: color, borderWidth: accent === color ? 4 : 1, borderColor: accent === color ? C.text : C.border }} />)}</View></GlassCard><GlassCard><Text style={s.cardTitle}>{t.language}</Text><Text style={s.cardDescription}>{ar ? 'استخدم زر اللغة في أعلى التطبيق للتبديل.' : 'Use the language toggle in the app header to switch languages.'}</Text></GlassCard><Pressable onPress={signOut} style={s.signOutButton}><Text style={s.signOutText}>{t.signOut}</Text></Pressable></View>;
 }
@@ -2313,10 +2389,29 @@ function MessagesScreen({ lang, role, messages, input, setInput, send, busy }: a
   return <View style={{ gap: 16 }}><PageHeader kicker="IRONX / COACH LINK" title={copy[lang as Lang].messages} subtitle={lang === 'ar' ? 'رسائلك مع الكوتش محفوظة في حسابك.' : 'Keep coaching conversations connected to your account.'} rtl={rtl} /><View style={s.messagesList}>{messages.length === 0 ? <EmptyState title={copy[lang as Lang].emptyMessages} subtitle={lang === 'ar' ? 'اكتب أول رسالة للكوتش من الأسفل.' : 'Send your first message below.'} /> : messages.map((m: any) => <View key={m.id} style={[s.chatBubble, m.is_mine ? s.userBubble : s.aiBubble]}><Text style={s.chatRole}>{m.is_mine ? (lang === 'ar' ? 'أنت' : 'YOU') : 'COACH'}</Text><Text style={s.chatText}>{m.message}</Text><Text style={s.messageDate}>{new Date(m.created_at).toLocaleString()}</Text></View>)}</View><View style={s.composer}><TextInput value={input} onChangeText={setInput} placeholder={copy[lang as Lang].sendMessage} placeholderTextColor={C.muted} style={[s.composerInput, rtl && s.rtlText]} multiline maxLength={4000} /><Pressable onPress={send} disabled={busy || !input.trim()} style={s.sendButton}><Text style={s.sendButtonText}>{busy ? '…' : '↑'}</Text></Pressable></View><Text style={s.helperText}>Messages are private to the member and coaching team under the database access policies.</Text></View>;
 }
 
-function CoachScreen({ lang, members, selectedMember, setSelectedMember, messages, input, setInput, send, checkin, setCheckin, saveCheckin, planType, setPlanType, planTitle, setPlanTitle, planSummary, setPlanSummary, planContent, setPlanContent, savePlan, busy }: any) {
+function CoachScreen({ supabase, userId, lang, members, selectedMember, setSelectedMember, messages, input, setInput, send, checkin, setCheckin, saveCheckin, planType, setPlanType, planTitle, setPlanTitle, planSummary, setPlanSummary, planContent, setPlanContent, savePlan, busy }: any) {
+  const [specialCode, setSpecialCode] = useState('');
+  const [specialMessage, setSpecialMessage] = useState('');
+  const [visibleAt, setVisibleAt] = useState(new Date(Date.now() + 60 * 60 * 1000).toISOString());
+  const [specialBusy, setSpecialBusy] = useState(false);
+  const createSpecialCode = async () => {
+    if (!supabase || !userId) return;
+    setSpecialBusy(true);
+    try { const { data, error } = await supabase.rpc('ironx_create_special_access_code'); if (error) throw error; const row = Array.isArray(data) ? data[0] : data; if (!row?.code) throw new Error('No code returned.'); setSpecialCode(row.code); Alert.alert(lang === 'ar' ? 'الكود اتعمل' : 'Special code created', lang === 'ar' ? 'الكود استخدام واحد ومش بينتهي. انسخه وابعته للشخص المقصود.' : 'One-time, non-expiring code. Copy it and share it only with the intended person.'); }
+    catch (e: any) { Alert.alert('IRONX', e?.message || 'Could not create special code.'); } finally { setSpecialBusy(false); }
+  };
+  const scheduleSpecialMessage = async () => {
+    if (!supabase || !userId || !selectedMember) return Alert.alert('IRONX', lang === 'ar' ? 'اختار العميلة الأول.' : 'Select a member first.');
+    if (!specialMessage.trim()) return Alert.alert('IRONX', lang === 'ar' ? 'اكتب الرسالة الأول.' : 'Write a message first.');
+    const date = new Date(visibleAt); if (Number.isNaN(date.getTime())) return Alert.alert('IRONX', lang === 'ar' ? 'صيغة التاريخ غير صحيحة.' : 'Invalid date/time.');
+    setSpecialBusy(true); try { const { error } = await supabase.from('ironx_special_messages').insert({ member_id: selectedMember, sender_id: userId, body: specialMessage.trim().slice(0,2000), visible_at: date.toISOString() }); if (error) throw error; setSpecialMessage(''); Alert.alert('IRONX', lang === 'ar' ? 'الرسالة اتجدولت.' : 'Message scheduled.'); } catch (e: any) { Alert.alert('IRONX', e?.message || 'Could not schedule message.'); } finally { setSpecialBusy(false); }
+  };
   const rtl = lang === 'ar';
-  return <View style={{ gap: 16 }}><PageHeader kicker="IRONX / COACH CONTROL" title={copy[lang as Lang].coachDashboard} subtitle={lang === 'ar' ? 'قائمة الأعضاء والمتابعة.' : 'Member list, messages and check-ins.'} rtl={rtl} /><GlassCard><Text style={s.cardKicker}>{copy[lang as Lang].memberList}</Text>{members.length === 0 ? <Text style={s.cardDescription}>{copy[lang as Lang].noMembers}</Text> : members.map((m: Profile) => <Pressable key={m.id} onPress={() => setSelectedMember(m.id)} style={[s.memberRow, selectedMember === m.id && s.memberRowSelected]}><View style={s.memberAvatar}><Text style={s.memberAvatarText}>{(m.display_name || 'M').slice(0, 1).toUpperCase()}</Text></View><View style={{ flex: 1 }}><Text style={s.exerciseName}>{m.display_name || 'Member'}</Text><Text style={s.exerciseMeta}>{m.phone || m.id.slice(0, 8)}</Text></View><Text style={s.exerciseArrow}>{selectedMember === m.id ? '✓' : '›'}</Text></Pressable>)}</GlassCard>
-    {selectedMember && <><GlassCard><Text style={s.cardTitle}>Assign a plan</Text><Text style={s.cardDescription}>Create the plan record for this member. Add detailed exercise or meal entries through the database/editor before publishing it as a complete plan.</Text><View style={s.langOptions}><Pressable onPress={() => setPlanType('workout')} style={[s.planTypeButton, planType === 'workout' && s.planTypeActive]}><Text style={[s.secondaryButtonText, planType === 'workout' && { color: C.green }]}>Training</Text></Pressable><Pressable onPress={() => setPlanType('nutrition')} style={[s.planTypeButton, planType === 'nutrition' && s.planTypeActive]}><Text style={[s.secondaryButtonText, planType === 'nutrition' && { color: C.green }]}>Nutrition</Text></Pressable></View><Field label="Plan title" value={planTitle} onChangeText={setPlanTitle} placeholder="e.g. Upper / Lower split" /><Field label="Summary" value={planSummary} onChangeText={setPlanSummary} placeholder="Main goal and instructions" multiline /><Field label="Structured items (JSON array)" value={planContent} onChangeText={setPlanContent} placeholder='[{"day":"DAY 01","exercises":[...]}]' multiline autoCapitalize="none" /><Text style={s.helperText}>Training item: day + exercises[{`{ name, sets }`}]. Nutrition item: meal + name + note.</Text><PrimaryButton title={busy ? 'SAVING…' : 'ASSIGN PLAN'} onPress={savePlan} disabled={busy} /></GlassCard><GlassCard><Text style={s.cardTitle}>Member conversation</Text>{messages.map((m: any) => <View key={m.id} style={s.messageLine}><Text style={s.chatRole}>{m.is_mine ? 'COACH' : 'MEMBER'}</Text><Text style={s.chatText}>{m.message}</Text></View>)}<View style={s.composer}><TextInput value={input} onChangeText={setInput} placeholder="Reply to member…" placeholderTextColor={C.muted} style={s.composerInput} multiline /><Pressable onPress={send} disabled={busy || !input.trim()} style={s.sendButton}><Text style={s.sendButtonText}>↑</Text></Pressable></View></GlassCard><GlassCard><Text style={s.cardTitle}>Progress check-in</Text><Field label={copy[lang as Lang].checkin} value={checkin} onChangeText={setCheckin} placeholder="Training, recovery, questions…" multiline /><PrimaryButton title={copy[lang as Lang].saveCheckin} onPress={saveCheckin} disabled={busy} /></GlassCard></>}
+  return <View style={{ gap: 16 }}><PageHeader kicker="IRONX / COACH CONTROL" title={copy[lang as Lang].coachDashboard} subtitle={lang === 'ar' ? 'قائمة الأعضاء والمتابعة.' : 'Member list, plans, messages and check-ins.'} rtl={rtl} />
+  <GlassCard><Text style={s.cardTitle}>{lang === 'ar' ? 'كود IRONX الكامل' : 'Special full-access code'}</Text><Text style={s.cardDescription}>{lang === 'ar' ? 'ينشئ كود استخدام واحد بدون تاريخ انتهاء. يفتح كل مميزات التطبيق والمساحة الشخصية.' : 'Creates a single-use, non-expiring code that unlocks all app features and Personal Space.'}</Text><PrimaryButton title={specialBusy ? '…' : (lang === 'ar' ? 'إنشاء كود خاص' : 'GENERATE SPECIAL CODE')} onPress={createSpecialCode} disabled={specialBusy} />{specialCode ? <><Text selectable style={[s.cardTitle,{color:C.green}]}>{specialCode}</Text><SecondaryButton title={lang === 'ar' ? 'مشاركة الكود' : 'SHARE CODE'} onPress={() => Share.share({message:`IRONX Special Full Access: ${specialCode}`})} /></> : null}</GlassCard>
+  <GlassCard><Text style={s.cardTitle}>{lang === 'ar' ? 'رسالة مجدولة' : 'Schedule a coach message'}</Text><Text style={s.cardDescription}>{lang === 'ar' ? 'الرسالة تظهر في المساحة الشخصية للعميلة في الموعد المحدد، حتى لو أنت Offline.' : 'The message appears in the member’s Personal Space at the chosen time, even when you are offline.'}</Text><Field label={lang === 'ar' ? 'الرسالة' : 'Message'} value={specialMessage} onChangeText={setSpecialMessage} placeholder={lang === 'ar' ? 'اكتب رسالة...' : 'Write a message...'} multiline /><Field label={lang === 'ar' ? 'موعد الظهور (ISO)' : 'Visible at (ISO date/time)'} value={visibleAt} onChangeText={setVisibleAt} placeholder="2026-12-21T10:00:00+02:00" /><PrimaryButton title={specialBusy ? '…' : (lang === 'ar' ? 'جدولة الرسالة' : 'SCHEDULE MESSAGE')} onPress={scheduleSpecialMessage} disabled={specialBusy || !selectedMember || !specialMessage.trim()} /></GlassCard>
+  <GlassCard><Text style={s.cardKicker}>{copy[lang as Lang].memberList}</Text>{members.length === 0 ? <Text style={s.cardDescription}>{copy[lang as Lang].noMembers}</Text> : members.map((m: Profile) => <Pressable key={m.id} onPress={() => setSelectedMember(m.id)} style={[s.memberRow, selectedMember === m.id && s.memberRowSelected]}><View style={s.memberAvatar}><Text style={s.memberAvatarText}>{(m.display_name || 'M').slice(0, 1).toUpperCase()}</Text></View><View style={{ flex: 1 }}><Text style={s.exerciseName}>{m.display_name || 'Member'}</Text><Text style={s.exerciseMeta}>{m.phone || m.id.slice(0, 8)}</Text></View><Text style={s.exerciseArrow}>{selectedMember === m.id ? '✓' : '›'}</Text></Pressable>)}</GlassCard>
+    {selectedMember && <><GlassCard><Text style={s.cardTitle}>Assign a plan</Text><Text style={s.cardDescription}>Choose exercises or foods from the searchable catalogue, arrange the plan, then assign it directly to this member.</Text><View style={s.langOptions}><Pressable onPress={() => setPlanType('workout')} style={[s.planTypeButton, planType === 'workout' && s.planTypeActive]}><Text style={[s.secondaryButtonText, planType === 'workout' && { color: C.green }]}>Training</Text></Pressable><Pressable onPress={() => setPlanType('nutrition')} style={[s.planTypeButton, planType === 'nutrition' && s.planTypeActive]}><Text style={[s.secondaryButtonText, planType === 'nutrition' && { color: C.green }]}>Nutrition</Text></Pressable></View><Field label="Plan title" value={planTitle} onChangeText={setPlanTitle} placeholder="e.g. Upper / Lower split" /><Field label="Summary" value={planSummary} onChangeText={setPlanSummary} placeholder="Main goal and instructions" multiline /><CoachPlanBuilder type={planType} value={planContent} onChange={setPlanContent} lang={lang as 'ar'|'en'} /><PrimaryButton title={busy ? 'SAVING…' : 'ASSIGN PLAN'} onPress={savePlan} disabled={busy} /></GlassCard><GlassCard><Text style={s.cardTitle}>Member conversation</Text>{messages.map((m: any) => <View key={m.id} style={s.messageLine}><Text style={s.chatRole}>{m.is_mine ? 'COACH' : 'MEMBER'}</Text><Text style={s.chatText}>{m.message}</Text></View>)}<View style={s.composer}><TextInput value={input} onChangeText={setInput} placeholder="Reply to member…" placeholderTextColor={C.muted} style={s.composerInput} multiline /><Pressable onPress={send} disabled={busy || !input.trim()} style={s.sendButton}><Text style={s.sendButtonText}>↑</Text></Pressable></View></GlassCard><GlassCard><Text style={s.cardTitle}>Progress check-in</Text><Field label={copy[lang as Lang].checkin} value={checkin} onChangeText={setCheckin} placeholder="Training, recovery, questions…" multiline /><PrimaryButton title={copy[lang as Lang].saveCheckin} onPress={saveCheckin} disabled={busy} /></GlassCard></>}
     {!selectedMember && <EmptyState title={copy[lang as Lang].chooseMember} subtitle="Coach access is controlled by the profile role in Supabase." />}
   </View>;
 }

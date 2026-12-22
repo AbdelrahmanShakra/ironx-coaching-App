@@ -33,7 +33,7 @@ function renderMeal(item: any, index: number, ar: boolean) {
     ? foods.map((food: any, i: number) => {
       if (typeof food === 'string') return `<div class="entry"><b>${esc(food)}</b></div>`;
       const foodName = field(food, ar ? ['name_ar', 'name'] : ['name', 'name_en'], ar ? `صنف ${i + 1}` : `Food ${i + 1}`);
-      const details = [field(food, ['quantity', 'portion'], ''), field(food, ['calories'], '') ? `${food.calories} kcal` : '', field(food, ['protein_g'], '') ? `${food.protein_g}g protein` : ''].filter(Boolean).map(esc).join(' · ');
+      const details = [field(food, ['quantity', 'portion'], ''), field(food, ['calories'], '') ? `${food.calories} kcal` : '', field(food, ['protein_g'], '') ? `${food.protein_g}g protein` : '', field(food, ['nutrition_basis'], '')].filter(Boolean).map(esc).join(' · ');
       return `<div class="entry"><div class="entry-main"><b>${esc(foodName)}</b>${details ? `<span>${details}</span>` : ''}</div></div>`;
     }).join('')
     : `<p class="muted">${esc(field(item, ar ? ['note_ar', 'note', 'description_ar', 'description'] : ['note', 'description'], ''))}</p>`;

@@ -114,17 +114,19 @@ Deno.serve(async (req: Request) => {
     if (authError || !user) return json({ error: 'Invalid or expired session.' }, 401, cors);
 
     const now = new Date().toISOString();
-    const [paidMembership, trialMembership] = await Promise.all([
+    const [paidMembership, trialMembership, specialAccess] = await Promise.all([
       supabase.from('ironx_paid_memberships').select('id').eq('user_id', user.id)
         .eq('status', 'active').gt('ends_at', now).limit(1).maybeSingle(),
       supabase.from('trial_redemptions').select('id').eq('user_id', user.id)
         .eq('status', 'active').gt('expires_at', now).limit(1).maybeSingle(),
+      supabase.from('ironx_special_access_grants').select('user_id').eq('user_id', user.id).maybeSingle(),
     ]);
-    if (paidMembership.error || trialMembership.error) {
+    const optionalSpecialTableMissing = specialAccess.error && ['PGRST205','42P01'].includes(specialAccess.error.code || '');
+    if (paidMembership.error || trialMembership.error || (specialAccess.error && !optionalSpecialTableMissing)) {
       return json({ error: 'Membership access could not be verified.' }, 503, cors);
     }
-    if (!paidMembership.data && !trialMembership.data) {
-      return json({ error: 'An active IRONX membership or trial is required.' }, 403, cors);
+    if (!paidMembership.data && !trialMembership.data && !specialAccess.data) {
+      return json({ error: 'An active IRONX membership, trial, or special access grant is required.' }, 403, cors);
     }
 
     const { data: quotaAllowed, error: quotaError } = await supabase.rpc('ironx_consume_ai_quota', {

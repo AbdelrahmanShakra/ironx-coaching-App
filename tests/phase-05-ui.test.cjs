@@ -35,9 +35,9 @@ test('Android app uses the custom IRONX icon and avoids unsupported edge-to-edge
 });
 
 test('profile reads and writes use the canonical display_name column', () => {
-  assert.match(app, /select\('id,display_name,role,avatar_path'\)/);
+  assert.match(app, /select\('id,display_name,role,avatar_path,gender'\)/);
   assert.match(app, /select\('id,display_name,role'\)/);
-  assert.match(app, /update\(\{ display_name: profileName\.trim\(\), avatar_path: profileAvatarPath \}\)/);
+  assert.match(app, /update\(\{ display_name: profileName\.trim\(\), avatar_path: profileAvatarPath, gender: profileGender \}\)/);
   assert.doesNotMatch(app, /full_name/);
 });
 

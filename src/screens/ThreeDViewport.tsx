@@ -4,7 +4,7 @@ import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
 // @ts-ignore Three.js declarations are supplied by the package version selected in package.json.
 import * as THREE from 'three';
 
-type Props = { mode: 'avatar'; height?: number; stage?: number; zoom?: number; action?: 'idle' | 'training' | 'rest' | 'celebrate' };
+type Props = { mode: 'avatar'; height?: number; stage?: number; zoom?: number; gender?: 'male' | 'female'; action?: 'idle' | 'training' | 'rest' | 'celebrate' };
 type Runtime = { renderer: any; scene: any; camera: any; subject: any; gl: ExpoWebGLRenderingContext; width: number; height: number; alive: boolean };
 
 function createExpoCanvas(gl: ExpoWebGLRenderingContext, width: number, height: number) {
@@ -82,10 +82,11 @@ function addLathe(group: any, profile: Array<[number, number]>, mat: any, positi
   return addMesh(group, new THREE.LatheGeometry(points, 32), mat, position);
 }
 
-function buildAvatar(stage: number) {
+function buildAvatar(stage: number, gender: 'male' | 'female' = 'male') {
   const root = new THREE.Group();
   const rig = new THREE.Group();
   root.add(rig);
+  const female = gender === 'female';
   const skin = material(0xb98261, 0.78);
   const skinLight = material(0xc99170, 0.76);
   const shirt = material(stage >= 6 ? 0x203f36 : 0x18372e, 0.56);
@@ -93,72 +94,75 @@ function buildAvatar(stage: number) {
   const trim = material(stage >= 8 ? 0xd4b36a : stage >= 4 ? 0x75d6a0 : 0x6caa85, 0.5, 0.12);
   const shoe = material(0xdce8df, 0.5);
   const sole = material(0x15201b, 0.7);
-  const hair = material(0x211c19, 0.9);
+  const hair = material(female ? 0x2b1b18 : 0x211c19, 0.9);
   const eye = material(0x171614, 0.35);
+  const shoulder = female ? 0.30 : 0.35;
+  const waist = female ? 0.185 : 0.22;
+  const hip = female ? 0.315 : 0.285;
+  const torsoProfile: Array<[number, number]> = female
+    ? [[0.18,-0.02],[0.22,0.08],[0.185,0.26],[0.22,0.46],[0.285,0.66],[0.30,0.82],[0.25,0.91],[0.13,0.98]]
+    : [[0.17,-0.02],[0.23,0.08],[0.22,0.26],[0.27,0.46],[0.32,0.66],[0.35,0.82],[0.28,0.91],[0.13,0.98]];
+  addLathe(rig, torsoProfile, shirt, [0, 0.13, 0]);
+  addLathe(rig, [[0.15,-0.36],[0.20,-0.31],[hip,-0.13],[hip,0.02],[waist+0.06,0.08]], shorts, [0,0.12,0]);
+  addMesh(rig, new THREE.TorusGeometry(waist + 0.045, 0.012, 8, 36), trim, [0,0.25,0]).rotation.x = Math.PI / 2;
+  addMesh(rig, new THREE.TorusGeometry(0.145,0.018,8,28), skin, [0,1.13,0]).rotation.x = Math.PI / 2;
+  addSegment(rig,new THREE.Vector3(0,0.98,0),new THREE.Vector3(0,1.16,0),0.115,0.10,skinLight);
 
-  // Tapered shirt torso: one continuous silhouette instead of stacked spheres.
-  addLathe(rig, [[0.17, -0.02], [0.23, 0.08], [0.22, 0.26], [0.27, 0.46], [0.32, 0.66], [0.35, 0.82], [0.28, 0.91], [0.13, 0.98]], shirt, [0, 0.13, 0]);
-  // Athletic shorts with a clear waist and two leg openings.
-  addLathe(rig, [[0.15, -0.36], [0.20, -0.31], [0.29, -0.13], [0.30, 0.02], [0.28, 0.08]], shorts, [0, 0.12, 0]);
-  addMesh(rig, new THREE.TorusGeometry(0.235, 0.012, 8, 36), trim, [0, 0.25, 0]).rotation.x = Math.PI / 2;
-  addMesh(rig, new THREE.TorusGeometry(0.145, 0.018, 8, 28), skin, [0, 1.13, 0]).rotation.x = Math.PI / 2;
-  addSegment(rig, new THREE.Vector3(0, 0.98, 0), new THREE.Vector3(0, 1.16, 0), 0.115, 0.10, skinLight);
-
-  // Head, ears, hair and restrained facial landmarks.
-  addMesh(rig, new THREE.SphereGeometry(0.205, 28, 22), skinLight, [0, 1.40, 0.005], [0.84, 1.08, 0.82]);
-  addMesh(rig, new THREE.SphereGeometry(0.18, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.52), hair, [0, 1.48, -0.015], [0.91, 0.83, 0.9]);
-  [-1, 1].forEach((side) => {
-    addMesh(rig, new THREE.SphereGeometry(0.035, 12, 10), skin, [side * 0.17, 1.39, 0.005], [0.6, 1.1, 0.55]);
-    addMesh(rig, new THREE.SphereGeometry(0.018, 12, 10), eye, [side * 0.071, 1.425, 0.166], [0.72, 0.62, 0.5]);
-    addMesh(rig, new THREE.SphereGeometry(0.012, 10, 8), skin, [side * 0.071, 1.455, 0.17], [1.2, 0.3, 0.4]);
+  // Neutral, friendly face; hairstyle is the automatic gender-specific visual cue.
+  addMesh(rig,new THREE.SphereGeometry(0.205,28,22),skinLight,[0,1.40,0.005],[0.84,1.08,0.82]);
+  addMesh(rig,new THREE.SphereGeometry(0.18,24,16,0,Math.PI*2,0,Math.PI*0.52),hair,[0,1.48,-0.015],[0.91,0.83,0.9]);
+  if (female) {
+    addMesh(rig,new THREE.SphereGeometry(0.16,20,16),hair,[0,1.28,-0.075],[1.0,1.15,0.72]);
+    [-1,1].forEach(side=>addMesh(rig,new THREE.CapsuleGeometry(0.055,0.25,5,10),hair,[side*0.17,1.30,-0.015],[0.92,1.0,0.85]));
+  } else {
+    addMesh(rig,new THREE.SphereGeometry(0.12,18,12),hair,[0,1.52,-0.035],[0.86,0.35,0.82]);
+  }
+  [-1,1].forEach(side=>{
+    addMesh(rig,new THREE.SphereGeometry(0.035,12,10),skin,[side*0.17,1.39,0.005],[0.6,1.1,0.55]);
+    addMesh(rig,new THREE.SphereGeometry(0.018,12,10),eye,[side*0.071,1.425,0.166],[0.72,0.62,0.5]);
+    addMesh(rig,new THREE.SphereGeometry(0.012,10,8),skin,[side*0.071,1.455,0.17],[1.2,0.3,0.4]);
   });
-  addMesh(rig, new THREE.ConeGeometry(0.025, 0.07, 10), skin, [0, 1.385, 0.178]).rotation.x = Math.PI / 2;
+  addMesh(rig,new THREE.ConeGeometry(0.025,0.07,10),skin,[0,1.385,0.178]).rotation.x=Math.PI/2;
 
-  // Sleeves, arms and hands. Segments are tapered and connected at visible joints.
-  const arms: any[] = [];
-  [-1, 1].forEach((side) => {
-    const arm = new THREE.Group();
-    arm.position.set(side * 0.30, 0.88, 0);
-    arm.userData.side = side;
-    rig.add(arm);
-    addSegment(arm, new THREE.Vector3(0, 0, 0), new THREE.Vector3(side * 0.10, -0.25, 0.015), 0.105, 0.082, shirt);
-    addSegment(arm, new THREE.Vector3(side * 0.10, -0.25, 0.015), new THREE.Vector3(side * 0.16, -0.48, 0.035), 0.078, 0.061, skinLight);
-    addMesh(arm, new THREE.SphereGeometry(0.066, 16, 12), skinLight, [side * 0.16, -0.49, 0.035]);
-    addSegment(arm, new THREE.Vector3(side * 0.16, -0.49, 0.035), new THREE.Vector3(side * 0.17, -0.59, 0.06), 0.055, 0.045, skin);
-    // Palm and separated fingers create a readable hand silhouette.
-    addMesh(arm, new THREE.BoxGeometry(0.09, 0.115, 0.035), skinLight, [side * 0.17, -0.65, 0.065], [1, 1, 0.9]);
-    for (let finger = 0; finger < 4; finger++) {
-      const fx = side * (0.135 + finger * 0.022);
-      addSegment(arm, new THREE.Vector3(fx, -0.69, 0.067), new THREE.Vector3(fx + side * 0.005, -0.75 + Math.abs(1.5 - finger) * 0.012, 0.07), 0.012, 0.009, skinLight, 8);
+  // Shoulder and elbow pivots: the curl animation now bends at the elbow instead of swinging whole arms.
+  const arms:any[]=[]; const elbows:any[]=[];
+  [-1,1].forEach(side=>{
+    const arm=new THREE.Group();
+    arm.position.set(side*shoulder,0.88,0); arm.userData.side=side; rig.add(arm);
+    const elbowPoint=new THREE.Vector3(side*0.10,-0.25,0.015);
+    addSegment(arm,new THREE.Vector3(0,0,0),elbowPoint,0.095,0.075,shirt);
+    addMesh(arm,new THREE.SphereGeometry(0.058,14,10),skinLight,[elbowPoint.x,elbowPoint.y,elbowPoint.z]);
+    const elbow=new THREE.Group(); elbow.position.copy(elbowPoint); elbow.userData.side=side; arm.add(elbow);
+    addSegment(elbow,new THREE.Vector3(0,0,0),new THREE.Vector3(side*0.06,-0.23,0.02),0.073,0.058,skinLight);
+    addMesh(elbow,new THREE.SphereGeometry(0.052,14,10),skinLight,[side*0.06,-0.23,0.02]);
+    addSegment(elbow,new THREE.Vector3(side*0.06,-0.23,0.02),new THREE.Vector3(side*0.075,-0.34,0.045),0.05,0.042,skin);
+    addMesh(elbow,new THREE.BoxGeometry(0.085,0.11,0.035),skinLight,[side*0.075,-0.39,0.05]);
+    for(let finger=0;finger<4;finger++){
+      const fx=side*(0.045+finger*0.02);
+      addSegment(elbow,new THREE.Vector3(fx,-0.43,0.052),new THREE.Vector3(fx+side*0.005,-0.49+Math.abs(1.5-finger)*0.012,0.055),0.011,0.008,skinLight,8);
     }
-    arms.push(arm);
+    arms.push(arm); elbows.push(elbow);
   });
 
-  // Legs, knees, ankles and shoes. Clothing and skin stay visually distinct.
-  [-1, 1].forEach((side) => {
-    const hip = new THREE.Vector3(side * 0.145, -0.20, 0);
-    const knee = new THREE.Vector3(side * 0.17, -0.69, 0.015);
-    const ankle = new THREE.Vector3(side * 0.18, -1.13, 0.02);
-    addSegment(rig, hip, knee, 0.105, 0.078, skinLight, 18);
-    addMesh(rig, new THREE.SphereGeometry(0.073, 16, 12), skin, [knee.x, knee.y, knee.z]);
-    addSegment(rig, knee, ankle, 0.074, 0.048, skinLight, 18);
-    addMesh(rig, new THREE.SphereGeometry(0.05, 14, 10), skin, [ankle.x, ankle.y, ankle.z]);
-    addMesh(rig, new THREE.SphereGeometry(0.105, 20, 14), shoe, [side * 0.18, -1.19, 0.105], [0.88, 0.52, 1.42]);
-    addMesh(rig, new THREE.BoxGeometry(0.17, 0.035, 0.27), sole, [side * 0.18, -1.245, 0.11]);
-    addMesh(rig, new THREE.BoxGeometry(0.12, 0.012, 0.10), trim, [side * 0.18, -1.145, 0.20]);
+  [-1,1].forEach(side=>{
+    const hipPoint=new THREE.Vector3(side*(female?0.17:0.145),-0.20,0);
+    const knee=new THREE.Vector3(side*(female?0.19:0.17),-0.69,0.015);
+    const ankle=new THREE.Vector3(side*(female?0.195:0.18),-1.13,0.02);
+    addSegment(rig,hipPoint,knee,female?0.10:0.105,0.078,skinLight,18);
+    addMesh(rig,new THREE.SphereGeometry(0.073,16,12),skin,[knee.x,knee.y,knee.z]);
+    addSegment(rig,knee,ankle,0.074,0.048,skinLight,18);
+    addMesh(rig,new THREE.SphereGeometry(0.05,14,10),skin,[ankle.x,ankle.y,ankle.z]);
+    addMesh(rig,new THREE.SphereGeometry(0.105,20,14),shoe,[ankle.x,-1.19,0.105],[0.88,0.52,1.42]);
+    addMesh(rig,new THREE.BoxGeometry(0.17,0.035,0.27),sole,[ankle.x,-1.245,0.11]);
+    addMesh(rig,new THREE.BoxGeometry(0.12,0.012,0.10),trim,[ankle.x,-1.145,0.20]);
   });
-
-  // Collar and shoulder piping add definition without changing the character's proportions.
-  const collar = addMesh(rig, new THREE.TorusGeometry(0.12, 0.012, 8, 32), trim, [0, 1.085, 0]);
-  collar.rotation.x = Math.PI / 2;
-  addMesh(rig, new THREE.BoxGeometry(0.025, 0.22, 0.012), trim, [0, 0.72, 0.286]);
-
-  root.userData.rig = rig;
-  root.userData.arms = arms;
+  const collar=addMesh(rig,new THREE.TorusGeometry(0.12,0.012,8,32),trim,[0,1.085,0]); collar.rotation.x=Math.PI/2;
+  addMesh(rig,new THREE.BoxGeometry(0.025,0.22,0.012),trim,[0,0.72,0.286]);
+  root.userData.rig=rig; root.userData.arms=arms; root.userData.elbows=elbows;
   return root;
 }
 
-export function ThreeDViewport({ height = 280, stage = 0, zoom = 1, action = 'idle' }: Props) {
+export function ThreeDViewport({ height = 280, stage = 0, zoom = 1, gender = 'male', action = 'idle' }: Props) {
   const runtime = useRef<Runtime | null>(null);
   const frame = useRef<number | null>(null);
   const rotation = useRef({ x: 0.02, y: 0.25 });
@@ -169,8 +173,10 @@ export function ThreeDViewport({ height = 280, stage = 0, zoom = 1, action = 'id
   const [failureMessage, setFailureMessage] = useState('');
   const actionRef = useRef(action);
   const stageRef = useRef(stage);
+  const genderRef = useRef(gender);
   actionRef.current = action;
   stageRef.current = stage;
+  genderRef.current = gender;
   const responder = useRef(PanResponder.create({
     onStartShouldSetPanResponder: () => true,
     onMoveShouldSetPanResponder: () => true,
@@ -187,9 +193,9 @@ export function ThreeDViewport({ height = 280, stage = 0, zoom = 1, action = 'id
 
     current.scene.remove(current.subject);
     disposeObject3D(current.subject);
-    current.subject = buildAvatar(stageRef.current);
+    current.subject = buildAvatar(stageRef.current, genderRef.current);
     current.scene.add(current.subject);
-  }, [stage]);
+  }, [stage, gender]);
 
   useEffect(() => {
     const current = runtime.current;
@@ -281,7 +287,7 @@ export function ThreeDViewport({ height = 280, stage = 0, zoom = 1, action = 'id
       fill.position.set(-2, -2, 3);
       scene.add(fill);
 
-      const subject = buildAvatar(stageRef.current);
+      const subject = buildAvatar(stageRef.current, genderRef.current);
       scene.add(subject);
 
       const activeRuntime: Runtime = {
@@ -335,34 +341,26 @@ export function ThreeDViewport({ height = 280, stage = 0, zoom = 1, action = 'id
           r.subject.position.y = Math.sin(t * 1.8) * 0.018;
 
           const arms = r.subject.userData.arms || [];
-
+          const elbows = r.subject.userData.elbows || [];
+          const trainingPhase = (Math.sin(t * 1.65) + 1) / 2;
           arms.forEach((arm: any, index: number) => {
-            const side = Number(
-              arm.userData.side || (index === 0 ? -1 : 1)
-            );
-
+            const side = Number(arm.userData.side || (index === 0 ? -1 : 1));
             if (actionRef.current === 'training') {
-              arm.rotation.z =
-                side * (
-                  0.08 +
-                  Math.max(0, Math.sin(t * 3.2 + index * Math.PI)) * 0.48
-                );
+              arm.rotation.z = -side * 0.035;
+              if (elbows[index]) elbows[index].rotation.z = -side * (0.08 + trainingPhase * 0.92);
             } else if (actionRef.current === 'celebrate') {
-              arm.rotation.z = side * -0.72;
+              arm.rotation.z = -side * 1.02;
+              if (elbows[index]) elbows[index].rotation.z = -side * 0.12;
             } else if (actionRef.current === 'rest') {
-              arm.rotation.z = side * 0.035;
+              arm.rotation.z = side * 0.015;
+              if (elbows[index]) elbows[index].rotation.z = -side * 0.04;
             } else {
-              arm.rotation.z =
-                side * Math.sin(t * 1.35 + index * Math.PI) * 0.018;
+              arm.rotation.z = side * Math.sin(t * 0.7 + index * Math.PI) * 0.008;
+              if (elbows[index]) elbows[index].rotation.z = -side * 0.025;
             }
           });
-
-          r.subject.userData.rig.rotation.x =
-            actionRef.current === 'rest'
-              ? 0.035
-              : actionRef.current === 'celebrate'
-                ? -0.025
-                : Math.sin(t * 1.6) * 0.008;
+          r.subject.userData.rig.rotation.x = actionRef.current === 'rest' ? 0.008 : 0;
+          r.subject.userData.rig.scale.y = 1 + Math.sin(t * 1.1) * 0.0025;
 
           r.camera.position.z =
             5.35 / Math.max(0.8, Math.min(1.35, zoomRef.current));

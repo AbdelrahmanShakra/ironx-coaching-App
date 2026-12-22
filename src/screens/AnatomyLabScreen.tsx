@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { C } from '../theme';
+import { VideoView, useVideoPlayer } from 'expo-video';
+const { getExerciseVideoUrl } = require('../lib/exerciseMedia') as { getExerciseVideoUrl: (exercise: { name_en?: string }) => string };
 import { AnatomyModelViewport, type AnatomyStructure } from './AnatomyModelViewport';
 
 type Layer = 'skeleton' | 'deep muscles' | 'superficial muscles';
@@ -11,7 +13,7 @@ const GUIDES: Array<{ keys: string[]; guide: MuscleGuide }> = [
   { keys: ['biceps brachii'], guide: { functionEn: 'Bends the elbow and rotates the forearm so the palm faces upward.', functionAr: 'ثني الكوع وتدوير الساعد بحيث تتجه راحة اليد لأعلى.', exercises: ['Dumbbell curl', 'Cable curl', 'Hammer curl'], helpers: ['Brachialis', 'Brachioradialis'] } },
   { keys: ['triceps'], guide: { functionEn: 'Straightens the elbow. It has long, lateral and medial heads.', functionAr: 'فرد مفصل الكوع، وتتكون من ثلاثة رؤوس: طويل وجانبي وإنسي.', exercises: ['Cable pushdown', 'Overhead extension', 'Close-grip push-up'], helpers: ['Anconeus', 'Shoulder stabilizers'] } },
   { keys: ['rectus abdominis', 'transversus abdominis', 'external oblique', 'internal oblique'], guide: { functionEn: 'Brace the trunk, control spinal movement and resist unwanted rotation.', functionAr: 'تثبيت الجذع والتحكم في حركة العمود الفقري ومقاومة الدوران غير المرغوب.', exercises: ['Dead bug', 'Plank', 'Pallof press'], helpers: ['Diaphragm', 'Multifidus', 'Pelvic floor'] } },
-  { keys: ['latissimus dorsi'], guide: { functionEn: 'Pulls the upper arm down and backward, as in pulldown and rowing patterns.', functionAr: 'سحب الذراع لأسفل وللخلف، زي حركات السحب والرو.', exercises: ['Lat pulldown', 'Seated row', 'Assisted pull-up'], helpers: ['Biceps', 'Teres major', 'Rear deltoids'] } },
+  { keys: ['latissimus dorsi'], guide: { functionEn: 'Pulls the upper arm down and backward, as in pulldown and rowing patterns.', functionAr: 'سحب الذراع لأسفل وللخلف، زي حركات السحب والرو.', exercises: ['Lat Pulldown', 'Seated Cable Row', 'Wide-Grip Pull-Up', 'Straight-Arm Pulldown'], helpers: ['Biceps', 'Teres major', 'Rear deltoids'] } },
   { keys: ['trapezius'], guide: { functionEn: 'Moves and stabilizes the shoulder blades and assists neck posture.', functionAr: 'تحريك وتثبيت لوحي الكتف والمساعدة في وضع الرقبة.', exercises: ['Shrug', 'Face pull', 'Prone Y raise'], helpers: ['Rhomboids', 'Levator scapulae'] } },
   { keys: ['glute'], guide: { functionEn: 'Extends and stabilizes the hip and helps control single-leg movement.', functionAr: 'فرد مفصل الفخذ وتثبيت الحوض والتحكم في الحركة على رجل واحدة.', exercises: ['Glute bridge', 'Hip thrust', 'Step-up'], helpers: ['Hamstrings', 'Adductors'] } },
   { keys: ['quadriceps', 'rectus femoris', 'vastus'], guide: { functionEn: 'Straightens the knee. The quadriceps group contains four muscles.', functionAr: 'فرد الركبة، ومجموعة العضلة الرباعية بتتكون من أربع عضلات.', exercises: ['Squat', 'Leg extension', 'Split squat'], helpers: ['Gluteus maximus', 'Adductors'] } },
@@ -26,6 +28,41 @@ function getGuide(name: string): MuscleGuide | null {
   const value = name.toLowerCase();
   return GUIDES.find(({ keys }) => keys.some((key) => value.includes(key)))?.guide ?? null;
 }
+function ExerciseVideoPlayer({ url }: { url: string }) {
+  const player = useVideoPlayer(url);
+  return <VideoView player={player} style={s.video} nativeControls contentFit="contain" />;
+}
+
+function ExerciseVideoCard({ name, ar }: { name: string; ar: boolean }) {
+  const [expanded, setExpanded] = useState(false);
+  const url = getExerciseVideoUrl({ name_en: name });
+
+  return (
+    <View style={s.exerciseItem}>
+      <Text style={s.exerciseName}>{name}</Text>
+      {url ? (
+        <>
+          <Pressable
+            onPress={() => setExpanded((value) => !value)}
+            style={s.videoToggle}
+          >
+            <Text style={s.videoToggleText}>
+              {expanded
+                ? (ar ? 'إخفاء الفيديو' : 'Hide video')
+                : (ar ? 'تشغيل الفيديو' : 'Play video')}
+            </Text>
+          </Pressable>
+          {expanded ? <ExerciseVideoPlayer url={url} /> : null}
+        </>
+      ) : (
+        <Text style={s.videoMissing}>
+          {ar ? 'الفيديو غير متاح حاليًا لهذا التمرين' : 'Video not available for this exercise yet'}
+        </Text>
+      )}
+    </View>
+  );
+}
+
 function structureKey(part: AnatomyStructure | null) {
   return part ? `${part.fma || part.name}:${part.side || 'midline'}:${part.name}` : '';
 }
@@ -76,7 +113,7 @@ export function AnatomyLabScreen({ lang }: { lang: 'ar' | 'en' }) {
         {selected.group ? <Text style={s.body}>{label('Muscle group: ', 'المجموعة العضلية: ')}{selected.group}</Text> : null}
         {guide ? <>
           <Text style={s.label}>{label('Function', 'الوظيفة')}</Text><Text style={s.body}>{label(guide.functionEn, guide.functionAr)}</Text>
-          <Text style={s.label}>{label('Related exercises', 'تمارين مرتبطة')}</Text><View style={s.tags}>{guide.exercises.map((exercise) => <Text key={exercise} style={s.tag}>{exercise}</Text>)}</View>
+          <Text style={s.label}>{label('Related exercises & videos', 'التمارين والفيديوهات')}</Text><View style={s.exerciseList}>{guide.exercises.map((exercise) => <ExerciseVideoCard key={exercise} name={exercise} ar={ar} />)}</View>
           <Text style={s.label}>{label('Supporting muscles', 'عضلات مساعدة')}</Text><Text style={s.body}>{guide.helpers.join(' · ')}</Text>
         </> : <Text style={s.body}>{label('This is a named anatomical structure in the reference model.', 'ده تركيب تشريحي مسجل بالاسم داخل المجسم المرجعي.')}</Text>}
         <Text style={s.meta}>{label('Source dataset: ', 'مصدر البيانات: ')}{selected.source || 'Écorché'}</Text>
@@ -98,5 +135,12 @@ const s = StyleSheet.create({
   hint: { color: C.muted, fontSize: 9, lineHeight: 15, textAlign: 'center' }, card: { backgroundColor: C.panel, borderColor: C.border, borderWidth: 1, borderRadius: 17, padding: 14, gap: 10 },
   section: { color: C.text, fontSize: 16, fontWeight: '900' }, chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 }, chip: { borderWidth: 1, borderColor: C.border, borderRadius: 30, paddingVertical: 9, paddingHorizontal: 12 }, chipOn: { borderColor: C.green, backgroundColor: 'rgba(165,243,107,.12)' }, chipText: { color: C.muted, fontSize: 10, fontWeight: '800' }, chipTextOn: { color: C.green },
   meta: { color: C.green, fontSize: 10, fontWeight: '800' }, body: { color: C.text, fontSize: 12, lineHeight: 19 }, label: { color: C.silver, fontSize: 11, fontWeight: '900', marginTop: 4 }, tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 }, tag: { color: C.green, backgroundColor: 'rgba(165,243,107,.09)', borderRadius: 8, paddingVertical: 6, paddingHorizontal: 9, fontSize: 10 },
+  exerciseList: { gap: 12 },
+  exerciseItem: { gap: 7, padding: 10, borderRadius: 12, backgroundColor: '#080e0b', borderWidth: 1, borderColor: C.border },
+  exerciseName: { color: C.text, fontSize: 12, fontWeight: '800' },
+  video: { width: '100%', height: 190, backgroundColor: '#000', borderRadius: 9 },
+  videoToggle: { alignSelf: 'flex-start', paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, backgroundColor: 'rgba(165,243,107,.10)', borderWidth: 1, borderColor: C.green },
+  videoToggleText: { color: C.green, fontSize: 11, fontWeight: '800' },
+  videoMissing: { color: C.muted, fontSize: 10, paddingVertical: 8 },
   credit: { color: C.muted, fontSize: 8, lineHeight: 12 }, disclaimer: { color: C.muted, fontSize: 9, lineHeight: 14 },
 });
