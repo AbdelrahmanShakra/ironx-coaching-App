@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator, Alert, Animated, AppState, BackHandler, Image, ImageBackground, KeyboardAvoidingView, Linking, Platform,
-  Pressable, SafeAreaView, ScrollView, Share, StatusBar, StyleSheet, Switch, Text, TextInput,
+  PanResponder, Pressable, SafeAreaView, ScrollView, Share, StatusBar, StyleSheet, Switch, Text, TextInput,
   View,
 } from 'react-native';
 import { BlurView } from 'expo-blur';
@@ -28,7 +28,6 @@ import { CommunityHubScreen } from './src/screens/CommunityHubScreen';
 import { AnatomyLabScreen } from './src/screens/AnatomyLabScreen';
 import { CoachPlanBuilder } from './src/screens/CoachPlanBuilder';
 import { SpecialSpaceScreen } from './src/screens/SpecialSpaceScreen';
-import { FloatingTabBar } from './src/FloatingTabBar';
 
 
 
@@ -47,16 +46,6 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('home');
   const lastScrollY = useRef(0);
   const [compactTabBar, setCompactTabBar] = useState(false);
-  const tabDragProgress = useRef(new Animated.Value(0)).current;
-  const handleTabDragChange = useCallback((active: boolean) => {
-    Animated.spring(tabDragProgress, {
-      toValue: active ? 1 : 0,
-      speed: 20,
-      bounciness: 5,
-      useNativeDriver: true,
-    }).start();
-  }, [tabDragProgress]);
-
   const libraryBackHandlerRef = useRef<(() => boolean) | null>(null);
 
   const handleMainScroll = (event: any) => {
@@ -1059,15 +1048,6 @@ export default function App() {
         </ScrollView>
       ) : (
         <>
-          <Animated.View style={{
-            flex: 1,
-            transform: [{
-              scale: tabDragProgress.interpolate({
-                inputRange: [0, 1],
-                outputRange: [1, 0.965],
-              }),
-            }],
-          }}>
           <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled" onScroll={handleMainScroll} scrollEventThrottle={16}>
             {tab === 'home' && <HomeScreen lang={lang} name={profile?.display_name || 'Member'} workout={workout} nutrition={nutrition} membership={membership} specialAccess={specialAccess} weeklySchedule={weeklySchedule} workoutLogs={workoutLogs} go={setTab} openDetail={setDetail} />}
             {tab === 'training' && <PlanScreen lang={lang} title={t.trainingCard} plan={workout} empty={t.noPlan} exportPlan={() => exportPlan(workout, 'Training plan')} schedule={weeklySchedule} onToggleScheduleDay={toggleScheduleDay} onSaveSchedule={saveWeeklySchedule} scheduleSaving={scheduleSaving} onFinishWorkout={finishWorkout} workoutSaving={workoutSaving} />}
@@ -1076,20 +1056,333 @@ export default function App() {
             {tab === 'ai' && (hasFullAccess ? <AIScreen lang={lang} history={aiHistory} input={aiInput} setInput={setAiInput} send={askAI} busy={busy} /> : <FeatureLockedScreen lang={lang} onOpenMembership={() => setDetail('membership')} />)}
             {tab === 'more' && <MoreScreen lang={lang} role={role} specialAccess={specialAccess} openDetail={setDetail} signOut={signOut} />}
           </ScrollView>
-          </Animated.View>
-          <FloatingTabBar
-            lang={lang}
-            tab={tab}
-            setTab={setTab}
-            labels={t}
-            compact={compactTabBar}
-            onDragChange={handleTabDragChange}
-          />
+          <FloatingTabBar lang={lang} tab={tab} setTab={setTab} labels={t} compact={compactTabBar} />
         </>
       )}
       {locked && securityEnabled && <LockScreen lang={lang} pinInput={pinInput} setPinInput={setPinInput} unlockWithPin={unlockWithPin} unlockWithBiometrics={unlockWithBiometrics} biometricAvailable={biometricAvailable} biometricEnabled={biometricEnabled} />}
       {demoMode && <View style={s.demoRibbon}><Text style={s.demoRibbonText}>PREVIEW MODE · CLOUD DATA IS OFF</Text></View>}
     </SafeAreaView>
+  );
+}
+
+function FloatingTabBar({ lang, tab, setTab, labels, compact }: any) {
+  const rtl = lang === 'ar';
+  const tabs: Tab[] = ['home', 'training', 'library', 'nutrition', 'ai', 'more'];
+
+  const icons: Record<Tab, string> = {
+    home: '⌂',
+    training: '↗',
+    library: '▤',
+    nutrition: '◈',
+    ai: '✳',
+    more: '•••',
+  };
+
+  const visualIndex = rtl ? tabs.length - 1 - tabs.indexOf(tab) : tabs.indexOf(tab);
+  const [barWidth, setBarWidth] = useState(0);
+  const [lensActive, setLensActive] = useState(false);
+  const [previewTab, setPreviewTab] = useState<Tab>(tab);
+
+  const activePosition = useRef(new Animated.Value(visualIndex)).current;
+  const compactProgress = useRef(new Animated.Value(compact ? 1 : 0)).current;
+
+  const lensActiveRef = useRef(false);
+  const lensStartPageX = useRef(0);
+  const lensStartVisual = useRef(visualIndex);
+  const previewTabRef = useRef<Tab>(tab);
+  const itemWidthRef = useRef(0);
+
+  const lensGestureRef = useRef(false);
+  const tabsRef = useRef(tabs);
+  const rtlRef = useRef(rtl);
+  const setTabRef = useRef(setTab);
+
+  tabsRef.current = tabs;
+  rtlRef.current = rtl;
+  setTabRef.current = setTab;
+
+  const beginLens = (key: Tab, event: any) => {
+    lensGestureRef.current = true;
+    const index = tabs.indexOf(key);
+    const visual = rtl ? tabs.length - 1 - index : index;
+
+    lensActiveRef.current = true;
+    lensStartPageX.current = event?.nativeEvent?.pageX ?? 0;
+    lensStartVisual.current = visual;
+    previewTabRef.current = key;
+
+    setPreviewTab(key);
+    setLensActive(true);
+    activePosition.setValue(visual);
+  };
+
+  const finishLens = () => {
+    if (!lensActiveRef.current) return;
+
+    const selected = previewTabRef.current;
+    lensActiveRef.current = false;
+    setLensActive(false);
+    setTabRef.current(selected);
+  };
+
+  const moveLens = (pageX: number) => {
+    if (!lensActiveRef.current || itemWidthRef.current <= 0) return;
+
+    const deltaX = pageX - lensStartPageX.current;
+    const movement = Math.round(deltaX / itemWidthRef.current);
+    const visual = Math.max(
+      0,
+      Math.min(tabsRef.current.length - 1, lensStartVisual.current + movement)
+    );
+
+    const index = rtlRef.current
+      ? tabsRef.current.length - 1 - visual
+      : visual;
+    const nextTab = tabsRef.current[index];
+
+    activePosition.setValue(visual);
+
+    if (nextTab !== previewTabRef.current) {
+      previewTabRef.current = nextTab;
+      setPreviewTab(nextTab);
+      setTabRef.current(nextTab);
+    }
+  };
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponderCapture: () => lensActiveRef.current,
+      onPanResponderTerminationRequest: () => false,
+
+      onPanResponderGrant: () => {},
+
+      onPanResponderMove: (_, gesture) => {
+        if (!lensActiveRef.current || itemWidthRef.current <= 0) return;
+
+        const deltaX = gesture.moveX - lensStartPageX.current;
+        const movement = Math.round(deltaX / itemWidthRef.current);
+
+        const visual = Math.max(
+          0,
+          Math.min(tabsRef.current.length - 1, lensStartVisual.current + movement)
+        );
+
+        const index = rtlRef.current
+          ? tabsRef.current.length - 1 - visual
+          : visual;
+
+        const nextTab = tabsRef.current[index];
+
+        activePosition.setValue(visual);
+
+        if (nextTab !== previewTabRef.current) {
+          previewTabRef.current = nextTab;
+          setPreviewTab(nextTab);
+          setTabRef.current(nextTab);
+        }
+      },
+
+      onPanResponderRelease: finishLens,
+      onPanResponderTerminate: finishLens,
+    })
+  ).current;
+
+  useEffect(() => {
+    if (lensActiveRef.current) return;
+
+    Animated.spring(activePosition, {
+      toValue: visualIndex,
+      speed: 18,
+      bounciness: 7,
+      useNativeDriver: false,
+    }).start();
+  }, [visualIndex, activePosition]);
+
+  useEffect(() => {
+    Animated.spring(compactProgress, {
+      toValue: compact ? 1 : 0,
+      speed: 20,
+      bounciness: 5,
+      useNativeDriver: false,
+    }).start();
+  }, [compact, compactProgress]);
+
+  useEffect(() => {
+    if (!lensActive) setPreviewTab(tab);
+  }, [tab, lensActive]);
+
+  const height = compactProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [76, 56],
+  });
+
+  const labelOpacity = compactProgress.interpolate({
+    inputRange: [0, 0.65, 1],
+    outputRange: [1, 0, 0],
+  });
+
+  const labelHeight = compactProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [13, 0],
+  });
+
+  const itemWidth = Math.max(0, (barWidth - 14) / tabs.length);
+  itemWidthRef.current = itemWidth;
+
+  const capsuleX = activePosition.interpolate({
+    inputRange: [0, tabs.length - 1],
+    outputRange: [0, itemWidth * (tabs.length - 1)],
+  });
+
+  const displayedTab = lensActive ? previewTab : tab;
+  const displayedIndex = rtl
+    ? tabs.length - 1 - tabs.indexOf(displayedTab)
+    : tabs.indexOf(displayedTab);
+
+  return (
+    <Animated.View
+      style={{
+        height,
+        marginHorizontal: 14,
+        marginBottom: 9,
+        borderRadius: 27,
+        overflow: 'hidden',
+        borderWidth: 1,
+        borderColor: 'rgba(220,245,226,0.24)',
+        backgroundColor: 'rgba(13,19,15,0.72)',
+        shadowColor: '#A5F36B',
+        shadowOpacity: 0.16,
+        shadowRadius: 20,
+        shadowOffset: { width: 0, height: 5 },
+        elevation: 12,
+      }}
+    >
+      <BlurView
+        intensity={85}
+        tint="dark"
+        style={StyleSheet.absoluteFillObject}
+      />
+
+      <View
+        pointerEvents="none"
+        style={{
+          ...StyleSheet.absoluteFillObject,
+          borderTopWidth: 1,
+          borderTopColor: 'rgba(255,255,255,0.20)',
+          backgroundColor: 'rgba(255,255,255,0.025)',
+        }}
+      />
+
+      <View
+        {...panResponder.panHandlers}
+        onLayout={(event) => setBarWidth(event.nativeEvent.layout.width)}
+        style={{
+          flex: 1,
+          flexDirection: rtl ? 'row-reverse' : 'row',
+          alignItems: 'center',
+          paddingHorizontal: 7,
+          paddingVertical: 5,
+        }}
+      >
+        {itemWidth > 0 && (
+          <Animated.View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              left: 7,
+              top: 5,
+              bottom: 5,
+              width: itemWidth,
+              borderRadius: 21,
+              backgroundColor: lensActive
+                ? 'rgba(165,243,107,0.25)'
+                : 'rgba(165,243,107,0.15)',
+              borderWidth: 1,
+              borderColor: 'rgba(190,255,160,0.58)',
+              shadowColor: '#A5F36B',
+              shadowOpacity: lensActive ? 0.48 : 0.28,
+              shadowRadius: lensActive ? 18 : 12,
+              shadowOffset: { width: 0, height: 0 },
+              elevation: 4,
+              transform: [
+                { translateX: capsuleX },
+                { scaleX: lensActive ? 1.12 : 1 },
+                { scaleY: lensActive ? 1.08 : 1 },
+              ],
+            }}
+          />
+        )}
+
+        {tabs.map((key) => {
+          const active = displayedTab === key;
+          const itemVisualIndex = rtl
+            ? tabs.length - 1 - tabs.indexOf(key)
+            : tabs.indexOf(key);
+          const distance = Math.abs(itemVisualIndex - displayedIndex);
+          const iconScale = lensActive
+            ? distance === 0 ? 1.32 : distance === 1 ? 1.08 : 1
+            : 1;
+
+          return (
+            <Pressable
+              key={key}
+              delayLongPress={220}
+              onTouchStart={() => {
+                lensGestureRef.current = false;
+              }}
+              onLongPress={(event) => beginLens(key, event)}
+              onTouchMove={(event) => {
+                if (lensActiveRef.current) {
+                  moveLens(event.nativeEvent.pageX);
+                }
+              }}
+              onTouchEnd={finishLens}
+              onPress={() => {
+                if (lensGestureRef.current) {
+                  lensGestureRef.current = false;
+                  if (lensActiveRef.current) finishLens();
+                  return;
+                }
+                setTab(key);
+              }}
+              style={{
+                flex: 1,
+                height: '100%',
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: 21,
+                gap: 2,
+              }}
+            >
+              <Text
+                style={{
+                  color: active ? C.green : '#A0AAA3',
+                  fontSize: compact ? 21 : 20,
+                  fontWeight: '800',
+                  transform: [{ scale: iconScale }],
+                }}
+              >
+                {icons[key]}
+              </Text>
+
+              <Animated.Text
+                numberOfLines={1}
+                style={{
+                  color: active ? '#F2F4F2' : '#A0AAA3',
+                  fontSize: 9,
+                  fontWeight: active ? '800' : '600',
+                  opacity: labelOpacity,
+                  height: labelHeight,
+                  overflow: 'hidden',
+                }}
+              >
+                {labels[key]}
+              </Animated.Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </Animated.View>
   );
 }
 
