@@ -28,6 +28,7 @@ import { CommunityHubScreen } from './src/screens/CommunityHubScreen';
 import { AnatomyLabScreen } from './src/screens/AnatomyLabScreen';
 import { CoachPlanBuilder } from './src/screens/CoachPlanBuilder';
 import { SpecialSpaceScreen } from './src/screens/SpecialSpaceScreen';
+import { FloatingTabBar } from './src/FloatingTabBar';
 
 
 
@@ -46,6 +47,16 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('home');
   const lastScrollY = useRef(0);
   const [compactTabBar, setCompactTabBar] = useState(false);
+  const tabDragProgress = useRef(new Animated.Value(0)).current;
+  const handleTabDragChange = useCallback((active: boolean) => {
+    Animated.spring(tabDragProgress, {
+      toValue: active ? 1 : 0,
+      speed: 20,
+      bounciness: 5,
+      useNativeDriver: true,
+    }).start();
+  }, [tabDragProgress]);
+
   const libraryBackHandlerRef = useRef<(() => boolean) | null>(null);
 
   const handleMainScroll = (event: any) => {
@@ -1048,6 +1059,15 @@ export default function App() {
         </ScrollView>
       ) : (
         <>
+          <Animated.View style={{
+            flex: 1,
+            transform: [{
+              scale: tabDragProgress.interpolate({
+                inputRange: [0, 1],
+                outputRange: [1, 0.965],
+              }),
+            }],
+          }}>
           <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled" onScroll={handleMainScroll} scrollEventThrottle={16}>
             {tab === 'home' && <HomeScreen lang={lang} name={profile?.display_name || 'Member'} workout={workout} nutrition={nutrition} membership={membership} specialAccess={specialAccess} weeklySchedule={weeklySchedule} workoutLogs={workoutLogs} go={setTab} openDetail={setDetail} />}
             {tab === 'training' && <PlanScreen lang={lang} title={t.trainingCard} plan={workout} empty={t.noPlan} exportPlan={() => exportPlan(workout, 'Training plan')} schedule={weeklySchedule} onToggleScheduleDay={toggleScheduleDay} onSaveSchedule={saveWeeklySchedule} scheduleSaving={scheduleSaving} onFinishWorkout={finishWorkout} workoutSaving={workoutSaving} />}
@@ -1056,7 +1076,15 @@ export default function App() {
             {tab === 'ai' && (hasFullAccess ? <AIScreen lang={lang} history={aiHistory} input={aiInput} setInput={setAiInput} send={askAI} busy={busy} /> : <FeatureLockedScreen lang={lang} onOpenMembership={() => setDetail('membership')} />)}
             {tab === 'more' && <MoreScreen lang={lang} role={role} specialAccess={specialAccess} openDetail={setDetail} signOut={signOut} />}
           </ScrollView>
-          <FloatingTabBar lang={lang} tab={tab} setTab={setTab} labels={t} compact={compactTabBar} />
+          </Animated.View>
+          <FloatingTabBar
+            lang={lang}
+            tab={tab}
+            setTab={setTab}
+            labels={t}
+            compact={compactTabBar}
+            onDragChange={handleTabDragChange}
+          />
         </>
       )}
       {locked && securityEnabled && <LockScreen lang={lang} pinInput={pinInput} setPinInput={setPinInput} unlockWithPin={unlockWithPin} unlockWithBiometrics={unlockWithBiometrics} biometricAvailable={biometricAvailable} biometricEnabled={biometricEnabled} />}
@@ -1064,178 +1092,6 @@ export default function App() {
     </SafeAreaView>
   );
 }
-
-function FloatingTabBar({ lang, tab, setTab, labels, compact }: any) {
-  const rtl = lang === 'ar';
-  const tabs: Tab[] = ['home', 'training', 'library', 'nutrition', 'ai', 'more'];
-
-  const icons: Record<Tab, string> = {
-    home: '⌂',
-    training: '↗',
-    library: '▤',
-    nutrition: '◈',
-    ai: '✳',
-    more: '•••',
-  };
-
-  const visualIndex = rtl ? tabs.length - 1 - tabs.indexOf(tab) : tabs.indexOf(tab);
-  const [barWidth, setBarWidth] = useState(0);
-  const activePosition = useRef(new Animated.Value(visualIndex)).current;
-  const compactProgress = useRef(new Animated.Value(compact ? 1 : 0)).current;
-
-  useEffect(() => {
-    Animated.spring(activePosition, {
-      toValue: visualIndex,
-      speed: 18,
-      bounciness: 7,
-      useNativeDriver: false,
-    }).start();
-  }, [visualIndex, activePosition]);
-
-  useEffect(() => {
-    Animated.spring(compactProgress, {
-      toValue: compact ? 1 : 0,
-      speed: 20,
-      bounciness: 5,
-      useNativeDriver: false,
-    }).start();
-  }, [compact, compactProgress]);
-
-  const height = compactProgress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [76, 56],
-  });
-
-  const labelOpacity = compactProgress.interpolate({
-    inputRange: [0, 0.65, 1],
-    outputRange: [1, 0, 0],
-  });
-
-  const labelHeight = compactProgress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [13, 0],
-  });
-
-  const itemWidth = Math.max(0, (barWidth - 14) / tabs.length);
-  const capsuleX = activePosition.interpolate({
-    inputRange: [0, tabs.length - 1],
-    outputRange: [0, itemWidth * (tabs.length - 1)],
-  });
-
-  return (
-    <Animated.View
-      style={{
-        height,
-        marginHorizontal: 14,
-        marginBottom: 9,
-        borderRadius: 27,
-        overflow: 'hidden',
-        borderWidth: 1,
-        borderColor: 'rgba(220,245,226,0.24)',
-        backgroundColor: 'rgba(13,19,15,0.72)',
-        shadowColor: '#A5F36B',
-        shadowOpacity: 0.16,
-        shadowRadius: 20,
-        shadowOffset: { width: 0, height: 5 },
-        elevation: 12,
-      }}
-    >
-      <BlurView
-        intensity={85}
-        tint="dark"
-        style={StyleSheet.absoluteFillObject}
-      />
-
-      <View
-        pointerEvents="none"
-        style={{
-          ...StyleSheet.absoluteFillObject,
-          borderTopWidth: 1,
-          borderTopColor: 'rgba(255,255,255,0.20)',
-          backgroundColor: 'rgba(255,255,255,0.025)',
-        }}
-      />
-
-      <View
-        onLayout={(event) => setBarWidth(event.nativeEvent.layout.width)}
-        style={{
-          flex: 1,
-          flexDirection: rtl ? 'row-reverse' : 'row',
-          alignItems: 'center',
-          paddingHorizontal: 7,
-          paddingVertical: 5,
-        }}
-      >
-        {itemWidth > 0 && (
-          <Animated.View
-            pointerEvents="none"
-            style={{
-              position: 'absolute',
-              left: 7,
-              top: 5,
-              bottom: 5,
-              width: itemWidth,
-              borderRadius: 21,
-              backgroundColor: 'rgba(165,243,107,0.15)',
-              borderWidth: 1,
-              borderColor: 'rgba(190,255,160,0.48)',
-              shadowColor: '#A5F36B',
-              shadowOpacity: 0.28,
-              shadowRadius: 12,
-              shadowOffset: { width: 0, height: 0 },
-              elevation: 4,
-              transform: [{ translateX: capsuleX }],
-            }}
-          />
-        )}
-
-        {tabs.map((key) => {
-          const active = tab === key;
-
-          return (
-            <Pressable
-              key={key}
-              onPress={() => setTab(key)}
-              style={{
-                flex: 1,
-                height: '100%',
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: 21,
-                gap: 2,
-              }}
-            >
-              <Text
-                style={{
-                  color: active ? C.green : '#A0AAA3',
-                  fontSize: compact ? 21 : 20,
-                  fontWeight: '800',
-                }}
-              >
-                {icons[key]}
-              </Text>
-
-              <Animated.Text
-                numberOfLines={1}
-                style={{
-                  color: active ? '#F2F4F2' : '#A0AAA3',
-                  fontSize: 9,
-                  fontWeight: active ? '800' : '600',
-                  opacity: labelOpacity,
-                  height: labelHeight,
-                  overflow: 'hidden',
-                }}
-              >
-                {labels[key]}
-              </Animated.Text>
-            </Pressable>
-          );
-        })}
-      </View>
-    </Animated.View>
-  );
-}
-
 
 function LibraryScreen({ lang, userId, demoMode, onBackHandlerReady }: any) {
   const rtl = lang === 'ar';
