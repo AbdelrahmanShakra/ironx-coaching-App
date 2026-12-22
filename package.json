@@ -12,7 +12,8 @@
     "verify:local": "bash scripts/verify-local.sh",
     "bridge:start": "node bridge/dashboard.mjs",
     "mcp:stdio": "node bridge/mcp-stdio.mjs",
-    "postinstall": "node scripts/fetch-anatomy-model.mjs && node scripts/fix-three-gltfloader.mjs"
+    "postinstall": "node scripts/fetch-anatomy-model.mjs && node scripts/fix-three-gltfloader.mjs",
+    "start:dev-client": "expo start --dev-client --lan"
   },
   "dependencies": {
     "@modelcontextprotocol/node": "^2.1.2",
